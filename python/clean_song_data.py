@@ -1,22 +1,10 @@
-# remove songs with no lyrics ("lyrics": "")
-# lowercase all lyrics and remove punctuation, paranthesis, \r
-# replace "♪", "﻿", and any other symbols with empty space (MAKE SURE FOREIGN CHARACTERS ARE PRESERVED)
-# keeping all other original data, seperate into 5 seperate files,
-# both csv and json (pop_output.csv and pop_output.json, hip-hop_output.csv
-# and hip-hop_output.json, edm_output.csv and edm_output.json, country_output.csv
-# and country_output.json, rock_output.csv and rock_output.json)
-# for each of the 5 genres, additionally create create a raw txt
-# file containing all lyrics for that genre (pop_lyrics.txt, hip-hop_lyrics.txt,
-# edm_lyrics.txt, country_lyrics.txt, rock_lyrics.txt). These lyrics should just
-# be every word with a space between it and the next word for every song.
-# The \n should still be maintained between each line, including between the end
-# of one song and the start of the next.
 
 import json
 import csv
 import re
 import unicodedata
 from pathlib import Path
+from wordfreq import zipf_frequency
 
 # Resolve directories relative to this script
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -26,16 +14,26 @@ INPUT_FILE = DATA_DIR / "songs_output.json"
 
 GENRES = ["pop", "hip-hop", "edm", "country", "rock"]
 
+# Minimum percentage of words that must be English
+ENGLISH_THRESHOLD = 0.50
+
+# Minimum wordfreq score to consider a word English
+ENGLISH_WORD_MIN_FREQUENCY = 2.0
+
 
 def clean_lyrics(lyrics):
     """
-    Lowercase lyrics, remove timestamps, punctuation, parentheses,
-    carriage returns, musical notes, and unsupported symbols.
+    Lowercase lyrics, remove timestamps and background lyrics, parenthetical content,
+    punctuation, carriage returns, musical notes, and unsupported symbols.
     Preserve foreign-language letters and Unicode characters.
     """
 
     # Remove carriage returns
     lyrics = lyrics.replace("\r", "")
+
+    # Remove parentheses and all text inside them (including nested parentheses)
+    while re.search(r"\([^()]*\)", lyrics):
+        lyrics = re.sub(r"\([^()]*\)", "", lyrics)
 
     # Lowercase
     lyrics = lyrics.lower()
@@ -77,7 +75,7 @@ def clean_lyrics(lyrics):
             elif category.startswith("M"):
                 cleaned_chars.append(char)
 
-            # Remove other punctuation and symbols
+            # Replace other punctuation and symbols with spaces
             else:
                 cleaned_chars.append(" ")
 
@@ -86,7 +84,35 @@ def clean_lyrics(lyrics):
 
         cleaned_lines.append(cleaned_line)
 
+    # Remove empty lines
+    cleaned_lines = [line for line in cleaned_lines if line.strip()]
+
     return "\n".join(cleaned_lines)
+
+
+def get_english_percentage(lyrics):
+    """
+    Estimate the percentage of lyric words that are English.
+
+    A word is considered English if wordfreq recognizes it
+    with an English frequency score of at least 2.0.
+    """
+
+    words = re.findall(
+        r"[^\W\d_]+(?:['’][^\W\d_]+)*",
+        lyrics.lower(),
+        flags=re.UNICODE
+    )
+
+    if not words:
+        return 0.0
+
+    english_words = sum(
+        1 for word in words
+        if zipf_frequency(word, "en") >= ENGLISH_WORD_MIN_FREQUENCY
+    )
+
+    return english_words / len(words)
 
 
 def main():
@@ -94,15 +120,57 @@ def main():
     with open(INPUT_FILE, "r", encoding="utf-8") as file:
         songs = json.load(file)
 
+    original_count = len(songs)
+
     # Remove songs with empty lyrics
-    songs = [
+    songs_with_lyrics = [
         song for song in songs
         if song.get("lyrics", "").strip()
     ]
 
+    empty_count = original_count - len(songs_with_lyrics)
+
+    print(f"\nRemoved {empty_count} songs with no lyrics.")
+
     # Clean lyrics
-    for song in songs:
+    for song in songs_with_lyrics:
         song["lyrics"] = clean_lyrics(song["lyrics"])
+
+    # Remove songs that become empty after cleaning
+    songs_with_lyrics = [
+        song for song in songs_with_lyrics
+        if song["lyrics"].strip()
+    ]
+
+    # Calculate English percentages and remove songs below threshold
+    songs = []
+    removed_songs = []
+
+    for song in songs_with_lyrics:
+        english_percentage = get_english_percentage(song["lyrics"])
+
+        if english_percentage >= ENGLISH_THRESHOLD:
+            songs.append(song)
+        else:
+            removed_songs.append((song, english_percentage))
+
+    # Print removed songs
+    print(
+        f"\nRemoved {len(removed_songs)} songs with less than "
+        f"{ENGLISH_THRESHOLD:.0%} English lyrics:"
+    )
+
+    for song, percentage in removed_songs:
+        title = song.get("track_name", "Unknown title")
+        artists = song.get("artists", "Unknown artist")
+
+        print(
+            f"  {title} - {artists} "
+            f"({percentage:.1%} English)"
+        )
+
+    print(f"\nSongs remaining: {len(songs)}")
+    print(f"Total songs originally: {original_count}")
 
     # Process each genre
     for genre in GENRES:
@@ -151,7 +219,7 @@ def main():
                 writer = csv.writer(file)
                 writer.writerow(songs[0].keys() if songs else [])
 
-        # TXT output: all lyrics, preserving line breaks
+        # TXT output: all lyrics for this genre
         txt_filename = DATA_DIR / f"{genre}_lyrics.txt"
 
         with open(txt_filename, "w", encoding="utf-8") as file:
@@ -160,6 +228,14 @@ def main():
                 file.write("\n")
 
         print(f"{genre}: {len(genre_songs)} songs processed")
+
+    # Combined TXT output: all lyrics from all genres
+    combined_txt_filename = DATA_DIR / "songs_lyrics.txt"
+
+    with open(combined_txt_filename, "w", encoding="utf-8") as file:
+        for song in songs:
+            file.write(song["lyrics"])
+            file.write("\n")
 
     print("\nFinished generating all genre files.")
 

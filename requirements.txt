@@ -2,3 +2,6 @@ pandas
 fsspec
 huggingface_hub
 lrclibapi
+pronouncing
+panphon
+wordfreq
