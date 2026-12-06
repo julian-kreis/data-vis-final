@@ -27,7 +27,6 @@ CSV_OUTPUT = DATA_DIR / "word_freq.csv"
 TOP_WORDS = 500
 
 # Match Unicode words, preserving contractions.
-# Examples: don't, you're, café, corazón
 WORD_PATTERN = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*", re.UNICODE)
 
 
@@ -94,6 +93,8 @@ def main():
             entry[f"{genre}_count"] = genre_counts[genre][word]
 
         # Genre frequency per 10,000 words
+        genre_frequencies = {}
+
         for genre in GENRES:
 
             total_words = genre_totals[genre]
@@ -105,8 +106,36 @@ def main():
                 else 0
             )
 
+            genre_frequencies[genre] = frequency
+
             entry[f"{genre}_per_10000_words"] = round(
                 frequency, 4
+            )
+
+        # Compare each genre against the average of the other four genres
+        for genre in GENRES:
+
+            other_genres = [
+                other_genre
+                for other_genre in GENRES
+                if other_genre != genre
+            ]
+
+            other_average = sum(
+                genre_frequencies[other_genre]
+                for other_genre in other_genres
+            ) / len(other_genres)
+
+            ratio = (
+                genre_frequencies[genre] / other_average
+                if other_average > 0
+                else None
+            )
+
+            entry[f"{genre}_vs_other_genres_ratio"] = (
+                round(ratio, 4)
+                if ratio is not None
+                else None
             )
 
         results.append(entry)
@@ -126,6 +155,9 @@ def main():
 
     for genre in GENRES:
         fieldnames.append(f"{genre}_per_10000_words")
+
+    for genre in GENRES:
+        fieldnames.append(f"{genre}_vs_other_genres_ratio")
 
     # Save CSV
     with open(CSV_OUTPUT, "w", encoding="utf-8-sig", newline="") as file:
