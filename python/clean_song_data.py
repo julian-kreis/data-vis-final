@@ -18,7 +18,7 @@ GENRES = ["pop", "hip-hop", "edm", "country", "rock"]
 ENGLISH_THRESHOLD = 0.50
 
 # Minimum wordfreq score to consider a word English
-ENGLISH_WORD_MIN_FREQUENCY = 2.0
+ENGLISH_WORD_MIN_FREQUENCY = 4.0
 
 
 def clean_lyrics(lyrics):
