@@ -28,6 +28,7 @@ METRICS = {
     "total_lines": "total_lines",
     "repeated_line_percentage": "repeated_line_percentage",
     "words_per_line": "words_per_line",
+    "repeated_word_percentage": "repeated_word_percentage",
     "exact_rhyme_percentage": "exact_rhyme_percentage",
     "slant_rhyme_percentage": "slant_rhyme_percentage",
     "total_rhyme_percentage": "total_rhyme_percentage",
@@ -72,6 +73,7 @@ def calculate_song_metrics(song):
     total_lines = song.get("total_lines", 0)
 
     repeated_lines = song.get("repeated_lines", 0)
+    repeated_word_lines = song.get("repeated_word_lines", 0)
     exact_rhyme_lines = song.get("exact_rhyme_lines", 0)
     slant_rhyme_lines = song.get("slant_rhyme_lines", 0)
 
@@ -82,6 +84,11 @@ def calculate_song_metrics(song):
 
     words_per_line = (
         total_words / total_lines
+        if total_lines > 0 else 0
+    )
+
+    repeated_word_percentage = (
+        (repeated_word_lines / total_lines) * 100
         if total_lines > 0 else 0
     )
 
@@ -96,7 +103,13 @@ def calculate_song_metrics(song):
     )
 
     total_rhyme_percentage = (
-        ((exact_rhyme_lines + slant_rhyme_lines) / total_lines) * 100
+        (
+            (
+                repeated_word_lines
+                + exact_rhyme_lines
+                + slant_rhyme_lines
+            ) / total_lines
+        ) * 100
         if total_lines > 0 else 0
     )
 
@@ -106,6 +119,7 @@ def calculate_song_metrics(song):
         "total_lines": total_lines,
         "repeated_line_percentage": repeated_percentage,
         "words_per_line": words_per_line,
+        "repeated_word_percentage": repeated_word_percentage,
         "exact_rhyme_percentage": exact_percentage,
         "slant_rhyme_percentage": slant_percentage,
         "total_rhyme_percentage": total_rhyme_percentage,

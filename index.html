@@ -1,0 +1,836 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lyrics Statistics by Genre</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        .chart-container {
+            width: 100%;
+            margin-bottom: 35px;
+        }
+
+        .box {
+            fill-opacity: 0.35;
+            stroke-width: 2px;
+        }
+
+        .axis text {
+            font-size: 12px;
+        }
+
+        .axis-label {
+            font-size: 13px;
+        }
+
+        .legend {
+            font-size: 12px;
+        }
+
+        .tooltip {
+            position: absolute;
+            padding: 8px;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            pointer-events: none;
+            font-size: 12px;
+        }
+
+        h3 {
+            margin-bottom: 8px;
+        }
+
+        .sort-control {
+            margin-bottom: 10px;
+        }
+
+        .scatter-dot {
+            fill: #433c78;
+            fill-opacity: 0.55;
+            stroke: #433c78;
+            stroke-width: 0.5px;
+        }
+
+        .scatter-dot:hover {
+            fill-opacity: 1;
+            stroke-width: 1.5px;
+        }
+
+        .reference-line {
+            stroke: #c64c68;
+            stroke-width: 1.5px;
+            stroke-dasharray: 5, 4;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Lyrics Statistics by Genre</h2>
+
+    <!-- Graph 0: Word frequency scatterplot -->
+    <h3>Word Frequency vs. Genre Usage Ratio</h3>
+
+    <div class="sort-control">
+        <label for="genre-frequency-select">Genre:</label>
+        <select id="genre-frequency-select">
+            <option value="edm">EDM</option>
+            <option value="country">Country</option>
+            <option value="hip_hop">Hip-Hop</option>
+            <option value="rock">Rock</option>
+            <option value="pop">Pop</option>
+        </select>
+    </div>
+
+    <div id="chart0" class="chart-container"></div>
+
+    <h3>Word Counts</h3>
+
+    <div class="sort-control">
+        <label for="word-sort">Sort genres by:</label>
+        <select id="word-sort">
+            <option value="unique_words_p50">Unique Words</option>
+            <option value="total_words_p50">Total Words</option>
+        </select>
+    </div>
+
+    <div id="chart" class="chart-container"></div>
+
+    <h3>Line Counts and Repeated Lines</h3>
+
+    <div class="sort-control">
+        <label for="line-sort">Sort genres by:</label>
+        <select id="line-sort">
+            <option value="total_lines_p50">Total Lines</option>
+            <option value="repeated_line_percentage_p50">Repeated Lines (%)</option>
+        </select>
+    </div>
+
+    <div id="chart2" class="chart-container"></div>
+
+    <h3>Rhyme Percentages</h3>
+
+    <div class="sort-control">
+        <label for="rhyme-sort">Sort genres by:</label>
+        <select id="rhyme-sort">
+            <option value="total_rhyme_percentage_p50">Total Rhyme (%)</option>
+            <option value="exact_rhyme_percentage_p50">Exact Rhyme (%)</option>
+            <option value="slant_rhyme_percentage_p50">Slant Rhyme (%)</option>
+            <option value="repeated_word_percentage_p50">Repeated Words (%)</option>
+        </select>
+    </div>
+
+    <div id="chart3" class="chart-container"></div>
+
+    <script>
+        const DATA_URL = "data/overall_summary.json";
+        const WORD_FREQ_URL = "data/word_freq.json";
+
+        // Display names for genre keys
+        const genreNames = {
+            edm: "EDM",
+            country: "Country",
+            hip_hop: "Hip-Hop",
+            rock: "Rock",
+            pop: "Pop"
+        };
+
+        // Colors for the word frequency graph
+        const genreColors = {
+            edm: "#433c78",
+            country: "#e08b36",
+            hip_hop: "#2878a8",
+            rock: "#c64c68",
+            pop: "#599b75"
+        };
+
+        // Graph 0: Word frequency scatterplot
+        function drawWordFrequencyChart(data) {
+            const container = d3.select("#chart0");
+            const dropdown = d3.select("#genre-frequency-select");
+
+            const margin = {
+                top: 25,
+                right: 35,
+                bottom: 65,
+                left: 75
+            };
+
+            const tooltip = createTooltip();
+
+            function render() {
+                const genre = dropdown.property("value");
+
+                const frequencyField = `${genre}_per_10000_words`;
+                const ratioField = `${genre}_vs_other_genres_ratio`;
+
+                const color = genreColors[genre];
+
+                const filteredData = data.filter(d =>
+                    d[frequencyField] >= 1 &&
+                    d[ratioField] != null
+                );
+
+                const width = Math.max(720, container.node().clientWidth);
+                const height = 480;
+
+                const chartWidth = width - margin.left - margin.right;
+                const chartHeight = height - margin.top - margin.bottom;
+
+                container.selectAll("*").remove();
+
+                const svg = container.append("svg")
+                    .attr("width", width)
+                    .attr("height", height);
+
+                const chart = svg.append("g")
+                    .attr(
+                        "transform",
+                        `translate(${margin.left},${margin.top})`
+                    );
+
+                const x = d3.scaleLog()
+                    .domain([
+                        1,
+                        d3.max(filteredData, d => d[frequencyField]) * 1.05
+                    ])
+                    .range([0, chartWidth]);
+
+                const y = d3.scaleLinear()
+                    .domain([
+                        Math.min(
+                            0,
+                            d3.min(filteredData, d => d[ratioField]) * 0.95
+                        ),
+                        d3.max(filteredData, d => d[ratioField]) * 1.05
+                    ])
+                    .nice()
+                    .range([chartHeight, 0]);
+
+                // Grid lines
+                chart.append("g")
+                    .attr("class", "grid")
+                    .call(
+                        d3.axisLeft(y)
+                            .tickSize(-chartWidth)
+                            .tickFormat("")
+                    )
+                    .selectAll("line")
+                    .attr("stroke", "#ddd")
+                    .attr("stroke-dasharray", "2,2");
+
+                chart.select(".grid .domain").remove();
+
+                // X axis
+                chart.append("g")
+                    .attr("class", "axis")
+                    .attr("transform", `translate(0,${chartHeight})`)
+                    .call(d3.axisBottom(x));
+
+                // Y axis
+                chart.append("g")
+                    .attr("class", "axis")
+                    .call(d3.axisLeft(y));
+
+                // X axis label
+                svg.append("text")
+                    .attr("class", "axis-label")
+                    .attr("text-anchor", "middle")
+                    .attr("x", margin.left + chartWidth / 2)
+                    .attr("y", height - 12)
+                    .text("Word Frequency per 10,000 Words");
+
+                // Y axis label
+                svg.append("text")
+                    .attr("class", "axis-label")
+                    .attr("text-anchor", "middle")
+                    .attr(
+                        "transform",
+                        `translate(18,${margin.top + chartHeight / 2}) rotate(-90)`
+                    )
+                    .text(`${genreNames[genre]} Usage Ratio vs. Other Genres`);
+
+                // Reference line at ratio = 1
+                chart.append("line")
+                    .attr("class", "reference-line")
+                    .attr("x1", 0)
+                    .attr("x2", chartWidth)
+                    .attr("y1", y(1))
+                    .attr("y2", y(1));
+
+                // Reference line label
+                chart.append("text")
+                    .attr("x", chartWidth - 5)
+                    .attr("y", y(1) - 7)
+                    .attr("text-anchor", "end")
+                    .attr("font-size", 11)
+                    .attr("fill", "#c64c68")
+                    .text("Average usage (1.0)");
+
+                // Scatterplot points
+                chart.selectAll(".scatter-dot")
+                    .data(filteredData)
+                    .enter()
+                    .append("circle")
+                    .attr("class", "scatter-dot")
+                    .attr("cx", d => x(d[frequencyField]))
+                    .attr("cy", d => y(d[ratioField]))
+                    .attr("r", 4)
+                    .attr("fill", color)
+                    .attr("stroke", color)
+                    .on("mouseover", function(event, d) {
+                        tooltip.transition()
+                            .duration(100)
+                            .style("opacity", 1);
+
+                        tooltip.html(`
+                            <strong>${d.word}</strong><br>
+                            ${genreNames[genre]} Frequency:
+                            ${d[frequencyField].toFixed(2)}<br>
+                            Genre Ratio:
+                            ${d[ratioField].toFixed(4)}<br>
+                            ${d[ratioField] > 1
+                                ? "More common than other genres"
+                                : d[ratioField] < 1
+                                    ? "Less common than other genres"
+                                    : "Average usage"}
+                        `)
+                            .style("left", (event.pageX + 10) + "px")
+                            .style("top", (event.pageY - 30) + "px");
+                    })
+                    .on("mouseout", () => hideTooltip(tooltip));
+            }
+
+            render();
+
+            dropdown.on("change", render);
+
+            const observer = new ResizeObserver(render);
+            observer.observe(container.node());
+        }
+
+        // Metrics for the word-count graph
+        const wordMetrics = [
+            {
+                name: "Unique Words",
+                q1: "unique_words_p25",
+                median: "unique_words_p50",
+                q3: "unique_words_p75",
+                color: "#433c78",
+                axis: "words"
+            },
+            {
+                name: "Total Words",
+                q1: "total_words_p25",
+                median: "total_words_p50",
+                q3: "total_words_p75",
+                color: "#e08b36",
+                axis: "words"
+            }
+        ];
+
+        // Metrics for the line-count graph
+        const lineMetrics = [
+            {
+                name: "Total Lines",
+                q1: "total_lines_p25",
+                median: "total_lines_p50",
+                q3: "total_lines_p75",
+                color: "#2878a8",
+                offset: 8,
+                axis: "lines"
+            },
+            {
+                name: "Repeated Lines (%)",
+                q1: "repeated_line_percentage_p25",
+                median: "repeated_line_percentage_p50",
+                q3: "repeated_line_percentage_p75",
+                color: "#c64c68",
+                offset: -8,
+                axis: "percentage",
+                suffix: "%"
+            }
+        ];
+
+        // Metrics for the rhyme-percentage graph
+        const rhymeMetrics = [
+            {
+                name: "Slant Rhyme (%)",
+                q1: "slant_rhyme_percentage_p25",
+                median: "slant_rhyme_percentage_p50",
+                q3: "slant_rhyme_percentage_p75",
+                color: "#e08b36",
+                offset: -12,
+                axis: "percentage",
+                suffix: "%"
+            },
+            {
+                name: "Exact Rhyme (%)",
+                q1: "exact_rhyme_percentage_p25",
+                median: "exact_rhyme_percentage_p50",
+                q3: "exact_rhyme_percentage_p75",
+                color: "#433c78",
+                offset: -4,
+                axis: "percentage",
+                suffix: "%"
+            },
+            {
+                name: "Repeated Words (%)",
+                q1: "repeated_word_percentage_p25",
+                median: "repeated_word_percentage_p50",
+                q3: "repeated_word_percentage_p75",
+                color: "#599b75",
+                offset: 4,
+                axis: "percentage",
+                suffix: "%"
+            },
+            {
+                name: "Total Rhyme (%)",
+                q1: "total_rhyme_percentage_p25",
+                median: "total_rhyme_percentage_p50",
+                q3: "total_rhyme_percentage_p75",
+                color: "#2878a8",
+                offset: 12,
+                axis: "percentage",
+                suffix: "%"
+            }
+        ];
+
+        function createTooltip() {
+            return d3.select("body")
+                .append("div")
+                .attr("class", "tooltip")
+                .style("opacity", 0);
+        }
+
+        function showTooltip(event, d, metric, tooltip) {
+            tooltip.transition()
+                .duration(150)
+                .style("opacity", 1);
+
+            tooltip.html(`
+                <strong>${genreNames[d.genre] || d.genre} - ${metric.name}</strong><br>
+                Q1: ${d[metric.q1]}${metric.suffix || ""}<br>
+                Median: ${d[metric.median]}${metric.suffix || ""}<br>
+                Q3: ${d[metric.q3]}${metric.suffix || ""}
+            `)
+                .style("left", (event.pageX + 10) + "px")
+                .style("top", (event.pageY - 30) + "px");
+        }
+
+        function hideTooltip(tooltip) {
+            tooltip.transition()
+                .duration(150)
+                .style("opacity", 0);
+        }
+
+        function drawLegend(svg, metrics, width, height) {
+            const totalLegendWidth = metrics.length * 150;
+
+            const legend = svg.append("g")
+                .attr("class", "legend")
+                .attr(
+                    "transform",
+                    `translate(${width / 2 - totalLegendWidth / 2}, ${height - 42})`
+                );
+
+            metrics.forEach((metric, i) => {
+                const item = legend.append("g")
+                    .attr("transform", `translate(${i * 150}, 0)`);
+
+                item.append("rect")
+                    .attr("width", 14)
+                    .attr("height", 14)
+                    .attr("fill", metric.color)
+                    .attr("fill-opacity", 0.35)
+                    .attr("stroke", metric.color);
+
+                item.append("text")
+                    .attr("x", 20)
+                    .attr("y", 11)
+                    .text(metric.name);
+            });
+        }
+
+        // Generic function that creates ONE graph.
+        function drawChart({
+            data,
+            container,
+            sortSelect,
+            metrics,
+            sortOptions,
+            axes,
+            offsetMetrics = false
+        }) {
+            const chartNode = document.querySelector(container);
+            const sortDropdown = d3.select(sortSelect);
+
+            const margin = {
+                top: 25,
+                right: 35,
+                bottom: 65,
+                left: 110
+            };
+
+            const duration = 750;
+
+            let svg;
+            let chart;
+            let y;
+            let yAxis;
+            let rows;
+            let tooltip;
+
+            let width;
+            let height;
+
+            sortDropdown.selectAll("option").remove();
+
+            sortDropdown.selectAll("option")
+                .data(sortOptions)
+                .enter()
+                .append("option")
+                .attr("value", d => d.value)
+                .text(d => d.label);
+
+            function render(animate = false) {
+                const sortField = sortDropdown.property("value");
+
+                const sortedData = [...data].sort(
+                    (a, b) => b[sortField] - a[sortField]
+                );
+
+                const newWidth = Math.max(720, chartNode.clientWidth);
+
+                const newHeight = Math.max(
+                    190,
+                    65 + sortedData.length * 43 + 50
+                );
+
+                const chartWidth = newWidth - margin.left - margin.right;
+                const chartHeight = newHeight - margin.top - margin.bottom;
+
+                if (
+                    !svg ||
+                    newWidth !== width ||
+                    newHeight !== height
+                ) {
+                    chartNode.innerHTML = "";
+
+                    width = newWidth;
+                    height = newHeight;
+
+                    svg = d3.select(container)
+                        .append("svg")
+                        .attr("width", width)
+                        .attr("height", height);
+
+                    y = d3.scaleBand()
+                        .domain(sortedData.map(d => d.genre))
+                        .range([0, chartHeight])
+                        .padding(0.4);
+
+                    const xScales = {};
+
+                    axes.forEach(axis => {
+                        const maxValue = d3.max(
+                            sortedData,
+                            d => d[axis.maxField]
+                        );
+
+                        xScales[axis.key] = d3.scaleLinear()
+                            .domain([
+                                0,
+                                axis.fixedMax || maxValue * 1.1
+                            ])
+                            .range([0, chartWidth]);
+                    });
+
+                    const gridScale = xScales[axes[0].key];
+
+                    chart = svg.append("g")
+                        .attr(
+                            "transform",
+                            `translate(${margin.left},${margin.top})`
+                        );
+
+                    chart.append("g")
+                        .attr("class", "grid")
+                        .call(
+                            d3.axisBottom(gridScale)
+                                .tickSize(chartHeight)
+                                .tickFormat("")
+                        )
+                        .selectAll("line")
+                        .attr("stroke", "#ddd")
+                        .attr("stroke-dasharray", "2,2");
+
+                    chart.select(".grid .domain").remove();
+
+                    axes.forEach(axis => {
+                        const xScale = xScales[axis.key];
+
+                        const axisGenerator = axis.position === "top"
+                            ? d3.axisTop(xScale)
+                            : d3.axisBottom(xScale);
+
+                        if (axis.ticks) {
+                            axisGenerator.ticks(axis.ticks);
+                        }
+
+                        if (axis.suffix) {
+                            axisGenerator.tickFormat(
+                                d => `${d}${axis.suffix}`
+                            );
+                        }
+
+                        const axisY = axis.position === "top"
+                            ? 0
+                            : chartHeight;
+
+                        chart.append("g")
+                            .attr("class", "x-axis axis")
+                            .attr("transform", `translate(0,${axisY})`)
+                            .call(axisGenerator);
+
+                        svg.append("text")
+                            .attr("class", "axis-label")
+                            .attr("text-anchor", "middle")
+                            .attr("x", margin.left + chartWidth / 2)
+                            .attr(
+                                "y",
+                                axis.position === "top"
+                                    ? 13
+                                    : height - 15
+                            )
+                            .text(axis.label);
+                    });
+
+                    yAxis = chart.append("g")
+                        .attr("class", "y-axis axis")
+                        .call(
+                            d3.axisLeft(y)
+                                .tickFormat(d => genreNames[d] || d)
+                        );
+
+                    tooltip = createTooltip();
+
+                    rows = chart.selectAll(".genre-row")
+                        .data(sortedData, d => d.genre)
+                        .enter()
+                        .append("g")
+                        .attr("class", "genre-row")
+                        .attr("transform", d =>
+                            `translate(0,${y(d.genre)})`
+                        );
+
+                    // Use smaller boxes when displaying four offset metrics.
+                    const boxHeight = offsetMetrics
+                        ? (metrics.length === 4 ? 7 : 12)
+                        : 20;
+
+                    const medianHalfHeight = offsetMetrics
+                        ? (metrics.length === 4 ? 4 : 7)
+                        : 11;
+
+                    metrics.forEach(metric => {
+                        const x = xScales[metric.axis];
+
+                        const offset = metric.offset || 0;
+
+                        rows.append("rect")
+                            .attr("class", "box")
+                            .attr("x", d => x(d[metric.q1]))
+                            .attr(
+                                "y",
+                                y.bandwidth() / 2 + offset - boxHeight / 2
+                            )
+                            .attr("width", d =>
+                                x(d[metric.q3]) - x(d[metric.q1])
+                            )
+                            .attr("height", boxHeight)
+                            .attr("fill", metric.color)
+                            .attr("stroke", metric.color)
+                            .on("mouseover", (event, d) =>
+                                showTooltip(event, d, metric, tooltip)
+                            )
+                            .on("mouseout", () =>
+                                hideTooltip(tooltip)
+                            );
+
+                        rows.append("line")
+                            .attr("x1", d => x(d[metric.median]))
+                            .attr("x2", d => x(d[metric.median]))
+                            .attr(
+                                "y1",
+                                y.bandwidth() / 2 + offset - medianHalfHeight
+                            )
+                            .attr(
+                                "y2",
+                                y.bandwidth() / 2 + offset + medianHalfHeight
+                            )
+                            .attr("stroke", metric.color)
+                            .attr("stroke-width", 2);
+                    });
+
+                    drawLegend(svg, metrics, width, height);
+                } else if (animate) {
+                    y.domain(sortedData.map(d => d.genre));
+
+                    const t = d3.transition()
+                        .duration(duration)
+                        .ease(d3.easeCubicInOut);
+
+                    chart.selectAll(".genre-row")
+                        .transition(t)
+                        .attr("transform", d =>
+                            `translate(0,${y(d.genre)})`
+                        );
+
+                    yAxis.transition(t)
+                        .call(
+                            d3.axisLeft(y)
+                                .tickFormat(d => genreNames[d] || d)
+                        );
+                }
+            }
+
+            render();
+
+            sortDropdown.on("change", () => render(true));
+
+            const observer = new ResizeObserver(() => render());
+            observer.observe(chartNode);
+        }
+
+        // Load data, then create all four graphs
+        Promise.all([
+            d3.json(DATA_URL),
+            d3.json(WORD_FREQ_URL)
+        ]).then(([data, wordFreqData]) => {
+
+            // Graph 0: Word frequency scatterplot
+            drawWordFrequencyChart(wordFreqData);
+
+            // Graph 1: Word counts
+            drawChart({
+                data,
+                container: "#chart",
+                sortSelect: "#word-sort",
+                metrics: wordMetrics,
+
+                sortOptions: [
+                    {
+                        value: "unique_words_p50",
+                        label: "Unique Words"
+                    },
+                    {
+                        value: "total_words_p50",
+                        label: "Total Words"
+                    }
+                ],
+
+                axes: [
+                    {
+                        key: "words",
+                        maxField: "total_words_p75",
+                        label: "Number of Words",
+                        position: "bottom"
+                    }
+                ],
+
+                offsetMetrics: false
+            });
+
+            // Graph 2: Line counts and repeated lines
+            drawChart({
+                data,
+                container: "#chart2",
+                sortSelect: "#line-sort",
+                metrics: lineMetrics,
+
+                sortOptions: [
+                    {
+                        value: "total_lines_p50",
+                        label: "Total Lines"
+                    },
+                    {
+                        value: "repeated_line_percentage_p50",
+                        label: "Repeated Lines (%)"
+                    }
+                ],
+
+                axes: [
+                    {
+                        key: "lines",
+                        maxField: "total_lines_p75",
+                        label: "Total Lines",
+                        position: "bottom"
+                    },
+                    {
+                        key: "percentage",
+                        fixedMax: 100,
+                        label: "Repeated Lines (%)",
+                        position: "top",
+                        ticks: 5,
+                        suffix: "%"
+                    }
+                ],
+
+                offsetMetrics: true
+            });
+
+            // Graph 3: Rhyme percentages
+            drawChart({
+                data,
+                container: "#chart3",
+                sortSelect: "#rhyme-sort",
+                metrics: rhymeMetrics,
+
+                sortOptions: [
+                    {
+                        value: "total_rhyme_percentage_p50",
+                        label: "Total Rhyme (%)"
+                    },
+                    {
+                        value: "exact_rhyme_percentage_p50",
+                        label: "Exact Rhyme (%)"
+                    },
+                    {
+                        value: "slant_rhyme_percentage_p50",
+                        label: "Slant Rhyme (%)"
+                    },
+                    {
+                        value: "repeated_word_percentage_p50",
+                        label: "Repeated Words (%)"
+                    }
+                ],
+
+                axes: [
+                    {
+                        key: "percentage",
+                        fixedMax: 100,
+                        label: "Rhyme Percentage (%)",
+                        position: "bottom",
+                        ticks: 5,
+                        suffix: "%"
+                    }
+                ],
+
+                offsetMetrics: true
+            });
+
+        });
+    </script>
+
+</body>
+</html>

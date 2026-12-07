@@ -15,7 +15,7 @@ INPUT_FILE = DATA_DIR / "songs_output.json"
 GENRES = ["pop", "hip-hop", "edm", "country", "rock"]
 
 # Minimum percentage of words that must be English
-ENGLISH_THRESHOLD = 0.50
+ENGLISH_THRESHOLD = 0.7
 
 # Minimum wordfreq score to consider a word English
 ENGLISH_WORD_MIN_FREQUENCY = 4.0
@@ -93,9 +93,6 @@ def clean_lyrics(lyrics):
 def get_english_percentage(lyrics):
     """
     Estimate the percentage of lyric words that are English.
-
-    A word is considered English if wordfreq recognizes it
-    with an English frequency score of at least 2.0.
     """
 
     words = re.findall(
@@ -157,17 +154,18 @@ def main():
     # Print removed songs
     print(
         f"\nRemoved {len(removed_songs)} songs with less than "
-        f"{ENGLISH_THRESHOLD:.0%} English lyrics:"
+        f"{ENGLISH_THRESHOLD:.0%} English lyrics\nBorderline songs removed:"
     )
 
     for song, percentage in removed_songs:
         title = song.get("track_name", "Unknown title")
         artists = song.get("artists", "Unknown artist")
 
-        print(
-            f"  {title} - {artists} "
-            f"({percentage:.1%} English)"
-        )
+        if percentage > ENGLISH_THRESHOLD * 0.75:
+            print(
+                f"  {title} - {artists} "
+                f"({percentage:.1%} English)"
+            )
 
     print(f"\nSongs remaining: {len(songs)}")
     print(f"Total songs originally: {original_count}")
