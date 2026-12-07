@@ -75,10 +75,10 @@
 
 <body>
 
-    <h2>Lyrics Statistics by Genre</h2>
+    <h2>Most Common Words in Each Music Genre</h2>
 
     <!-- Graph 0: Word frequency scatterplot -->
-    <h3>Word Frequency vs. Genre Usage Ratio</h3>
+    <h3>Word Frequency vs. Frequency Ratio Compared to Other Genres</h3>
 
     <div class="sort-control">
         <label for="genre-frequency-select">Genre:</label>
@@ -93,7 +93,9 @@
 
     <div id="chart0" class="chart-container"></div>
 
-    <h3>Word Counts</h3>
+    <h2>A Typical Song in Each Music Genre</h2>
+
+    <h3>Word Count and Vocabulary Size</h3>
 
     <div class="sort-control">
         <label for="word-sort">Sort genres by:</label>
@@ -105,7 +107,7 @@
 
     <div id="chart" class="chart-container"></div>
 
-    <h3>Line Counts and Repeated Lines</h3>
+    <h3>Line Count and Repetition</h3>
 
     <div class="sort-control">
         <label for="line-sort">Sort genres by:</label>
@@ -117,7 +119,7 @@
 
     <div id="chart2" class="chart-container"></div>
 
-    <h3>Rhyme Percentages</h3>
+    <h3>Lines Ending in Rhymes</h3>
 
     <div class="sort-control">
         <label for="rhyme-sort">Sort genres by:</label>
@@ -250,14 +252,23 @@
                     .text("Word Frequency per 10,000 Words");
 
                 // Y axis label
-                svg.append("text")
+                const label = svg.append("text")
                     .attr("class", "axis-label")
                     .attr("text-anchor", "middle")
                     .attr(
                         "transform",
                         `translate(18,${margin.top + chartHeight / 2}) rotate(-90)`
-                    )
-                    .text(`${genreNames[genre]} Usage Ratio vs. Other Genres`);
+                    );
+
+                label.append("tspan")
+                    .attr("x", 0)
+                    .attr("dy", "-0.5em")
+                    .text(`Frequency in ${genreNames[genre]} vs. Other Genres`);
+
+                label.append("tspan")
+                    .attr("x", 0)
+                    .attr("dy", "1.2em")
+                    .text(`(>1 = more common, <1 = less common)`);
 
                 // Reference line at ratio = 1
                 chart.append("line")
@@ -294,15 +305,10 @@
 
                         tooltip.html(`
                             <strong>${d.word}</strong><br>
-                            ${genreNames[genre]} Frequency:
+                            Frequency Per 10000 Words:
                             ${d[frequencyField].toFixed(2)}<br>
-                            Genre Ratio:
+                            Frequency Ratio vs. Other Genres:
                             ${d[ratioField].toFixed(4)}<br>
-                            ${d[ratioField] > 1
-                                ? "More common than other genres"
-                                : d[ratioField] < 1
-                                    ? "Less common than other genres"
-                                    : "Average usage"}
                         `)
                             .style("left", (event.pageX + 10) + "px")
                             .style("top", (event.pageY - 30) + "px");
