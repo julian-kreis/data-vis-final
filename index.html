@@ -54,13 +54,17 @@
         }
 
         .scatter-label {
-            fill-opacity: 0.85;
-            font-size: 11px;
+            font-weight: 600;
+            paint-order: stroke;
+            stroke: white;
+            stroke-linejoin: round;
+            stroke-width: 3px;
             cursor: pointer;
+            transition: opacity 120ms ease-in-out;
         }
 
-        .scatter-label:hover {
-            fill-opacity: 1;
+        .scatter-label.dimmed {
+            opacity: 0.15;
         }
 
         .reference-line {
@@ -307,6 +311,30 @@
                     .nice()
                     .range([chartHeight, 0]);
 
+                const wordFontSize = d3.scaleSqrt()
+                    .domain([
+                        1,
+                        d3.max(filteredData, d => d[frequencyField])
+                    ])
+                    .range([8, 18])
+                    .clamp(true);
+
+                function showWordTooltip(event, d) {
+                    tooltip.transition()
+                        .duration(100)
+                        .style("opacity", 1);
+
+                    tooltip.html(`
+                        <strong>${displayWord(d)}</strong><br>
+                        Frequency Per 10000 Words:
+                        ${d[frequencyField].toFixed(2)}<br>
+                        Frequency Ratio vs. Other Genres:
+                        ${d[ratioField].toFixed(4)}<br>
+                    `)
+                        .style("left", (event.pageX + 10) + "px")
+                        .style("top", (event.pageY - 30) + "px");
+                }
+
                 // Grid lines
                 chart.append("g")
                     .attr("class", "grid")
@@ -376,7 +404,7 @@
                     .attr("fill", "#c64c68")
                     .text("Average usage (1.0)");
 
-                // Scatterplot word labels
+                // Scale word size with its frequency.
                 chart.selectAll(".scatter-label")
                     .data(filteredData)
                     .enter()
@@ -386,26 +414,22 @@
                     .attr("y", d => y(d[ratioField]))
                     .attr("text-anchor", "middle")
                     .attr("dominant-baseline", "middle")
+                    .attr("font-size", d => wordFontSize(d[frequencyField]))
                     .attr("fill", color)
                     .text(displayWord)
                     .on("mouseover", function (event, d) {
-                        const word = displayWord(d);
-
-                        tooltip.transition()
-                            .duration(100)
-                            .style("opacity", 1);
-
-                        tooltip.html(`
-                            <strong>${word}</strong><br>
-                            Frequency Per 10000 Words:
-                            ${d[frequencyField].toFixed(2)}<br>
-                            Frequency Ratio vs. Other Genres:
-                            ${d[ratioField].toFixed(4)}<br>
-                        `)
-                            .style("left", (event.pageX + 10) + "px")
-                            .style("top", (event.pageY - 30) + "px");
+                        const hoveredLabel = this;
+                        chart.selectAll(".scatter-label")
+                            .classed("dimmed", function () {
+                                return this !== hoveredLabel;
+                            });
+                        showWordTooltip(event, d);
                     })
-                    .on("mouseout", () => hideTooltip(tooltip));
+                    .on("mouseout", () => {
+                        chart.selectAll(".scatter-label")
+                            .classed("dimmed", false);
+                        hideTooltip(tooltip);
+                    });
             }
 
             render();
