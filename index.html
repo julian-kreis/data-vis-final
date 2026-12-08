@@ -53,16 +53,14 @@
             margin-bottom: 10px;
         }
 
-        .scatter-dot {
-            fill: #433c78;
-            fill-opacity: 0.55;
-            stroke: #433c78;
-            stroke-width: 0.5px;
+        .scatter-label {
+            fill-opacity: 0.85;
+            font-size: 11px;
+            cursor: pointer;
         }
 
-        .scatter-dot:hover {
+        .scatter-label:hover {
             fill-opacity: 1;
-            stroke-width: 1.5px;
         }
 
         .reference-line {
@@ -254,6 +252,12 @@
 
             const tooltip = createTooltip();
 
+            function displayWord(d) {
+                return filterCheckbox.property("checked")
+                    ? censor.applyTo(d.word, matcher.getAllMatches(d.word))
+                    : d.word;
+            }
+
             function render() {
                 const genre = dropdown.property("value");
 
@@ -372,24 +376,20 @@
                     .attr("fill", "#c64c68")
                     .text("Average usage (1.0)");
 
-                // Scatterplot points
-                chart.selectAll(".scatter-dot")
+                // Scatterplot word labels
+                chart.selectAll(".scatter-label")
                     .data(filteredData)
                     .enter()
-                    .append("circle")
-                    .attr("class", "scatter-dot")
-                    .attr("cx", d => x(d[frequencyField]))
-                    .attr("cy", d => y(d[ratioField]))
-                    .attr("r", 4)
+                    .append("text")
+                    .attr("class", "scatter-label")
+                    .attr("x", d => x(d[frequencyField]))
+                    .attr("y", d => y(d[ratioField]))
+                    .attr("text-anchor", "middle")
+                    .attr("dominant-baseline", "middle")
                     .attr("fill", color)
-                    .attr("stroke", color)
+                    .text(displayWord)
                     .on("mouseover", function (event, d) {
-                        const word = filterCheckbox.property("checked")
-                            ? censor.applyTo(
-                                d.word,
-                                matcher.getAllMatches(d.word)
-                            )
-                            : d.word;
+                        const word = displayWord(d);
 
                         tooltip.transition()
                             .duration(100)
