@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -79,22 +79,80 @@
             margin-bottom: 10px;
         }
 
-        .scatter-dot {
-            fill: #433c78;
-            fill-opacity: 0.55;
-            stroke: #433c78;
-            stroke-width: 0.5px;
+        .scatter-label {
+            font-weight: 600;
+            paint-order: stroke;
+            stroke: white;
+            stroke-linejoin: round;
+            stroke-width: 3px;
+            cursor: pointer;
+            transition: opacity 120ms ease-in-out;
         }
 
-        .scatter-dot:hover {
-            fill-opacity: 1;
-            stroke-width: 1.5px;
+        .scatter-label.dimmed {
+            opacity: 0.15;
         }
 
         .reference-line {
             stroke: #c64c68;
             stroke-width: 1.5px;
             stroke-dasharray: 5, 4;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .nsfw-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        /* Hide default checkbox */
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        /* Track */
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            background-color: #ccc;
+            border-radius: 24px;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            transition: 0.3s;
+        }
+
+        /* Knob */
+        .slider::before {
+            content: "";
+            position: absolute;
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 2px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+
+        /* Checked state */
+        .toggle-switch input:checked+.slider {
+            background-color: #4caf50;
+        }
+
+        .toggle-switch input:checked+.slider::before {
+            transform: translateX(26px);
         }
     </style>
 </head>
@@ -116,6 +174,14 @@
 
     <!-- Graph 0: Word frequency scatterplot -->
     <h3>Word Frequency vs. Frequency Ratio Compared to Other Genres</h3>
+
+    <div class="nsfw-filter">
+        <label for="nsfw-filter">NSFW Filter:</label>
+        <label class="toggle-switch">
+            <input id="nsfw-filter" type="checkbox" checked>
+            <span class="slider"></span>
+        </label>
+    </div>
 
     <div class="sort-control">
         <label for="genre-frequency-select">Genre:</label>
@@ -170,7 +236,17 @@
 
     <div id="chart3" class="chart-container"></div>
 
-    <script>
+    <script type="module">
+        import {
+            RegExpMatcher,
+            TextCensor,
+            asteriskCensorStrategy,
+            englishDataset,
+            englishRecommendedTransformers,
+            keepEndCensorStrategy,
+            keepStartCensorStrategy
+        } from "https://cdn.jsdelivr.net/npm/obscenity@0.4.6/+esm";
+
         const DATA_URL = "data/overall_summary.json";
         const WORD_FREQ_URL = "data/word_freq.json";
 
@@ -192,10 +268,21 @@
             pop: "#599b75"
         };
 
+        const matcher = new RegExpMatcher({
+            ...englishDataset.build(),
+            ...englishRecommendedTransformers,
+        });
+        const censor = new TextCensor().setStrategy(
+            keepStartCensorStrategy(
+                keepEndCensorStrategy(asteriskCensorStrategy())
+            )
+        );
+
         // Graph 0: Word frequency scatterplot
         function drawWordFrequencyChart(data) {
             const container = d3.select("#chart0");
             const dropdown = d3.select("#genre-frequency-select");
+            const filterCheckbox = d3.select("#nsfw-filter");
             const searchInput = d3.select("#word-search");
 
             const margin = {
@@ -206,6 +293,12 @@
             };
 
             const tooltip = createTooltip();
+
+            function displayWord(d) {
+                return filterCheckbox.property("checked")
+                    ? censor.applyTo(d.word, matcher.getAllMatches(d.word))
+                    : d.word;
+            }
 
             function render() {
                 const genre = dropdown.property("value");
@@ -257,6 +350,30 @@
                     ])
                     .nice()
                     .range([chartHeight, 0]);
+
+                const wordFontSize = d3.scaleSqrt()
+                    .domain([
+                        1,
+                        d3.max(filteredData, d => d[frequencyField])
+                    ])
+                    .range([8, 18])
+                    .clamp(true);
+
+                function showWordTooltip(event, d) {
+                    tooltip.transition()
+                        .duration(100)
+                        .style("opacity", 1);
+
+                    tooltip.html(`
+                        <strong>${displayWord(d)}</strong><br>
+                        Frequency Per 10000 Words:
+                        ${d[frequencyField].toFixed(2)}<br>
+                        Frequency Ratio vs. Other Genres:
+                        ${d[ratioField].toFixed(4)}<br>
+                    `)
+                        .style("left", (event.pageX + 10) + "px")
+                        .style("top", (event.pageY - 30) + "px");
+                }
 
                 // Grid lines
                 chart.append("g")
@@ -327,45 +444,38 @@
                     .attr("fill", "#c64c68")
                     .text("Average usage (1.0)");
 
-                // Scatterplot points
-                chart.selectAll(".scatter-dot")
+                // Scale word size with its frequency.
+                chart.selectAll(".scatter-label")
                     .data(filteredData)
                     .enter()
-                    .append("circle")
-                    .attr("class", "scatter-dot")
-                    .attr("cx", d => x(d[frequencyField]))
-                    .attr("cy", d => y(d[ratioField]))
-                    .attr("r", 4)
+                    .append("text")
+                    .attr("class", "scatter-label")
+                    .attr("x", d => x(d[frequencyField]))
+                    .attr("y", d => y(d[ratioField]))
+                    .attr("text-anchor", "middle")
+                    .attr("dominant-baseline", "middle")
+                    .attr("font-size", d => wordFontSize(d[frequencyField]))
                     .attr("fill", color)
-                    .attr("stroke", color)
-                    .on("mouseover", function(event, d) {
-                        tooltip.transition()
-                            .duration(100)
-                            .style("opacity", 1);
-
-                        tooltip.html(`
-                            <strong>${d.word}</strong><br>
-                            Frequency Per 10000 Words:
-                            ${d[frequencyField].toFixed(2)}<br>
-                            Frequency Ratio vs. Other Genres:
-                            ${d[ratioField].toFixed(2)}<br>
-                        `)
-                            .style("left", (event.pageX + 10) + "px")
-                            .style("top", (event.pageY - 30) + "px");
+                    .text(displayWord)
+                    .on("mouseover", function (event, d) {
+                        const hoveredLabel = this;
+                        chart.selectAll(".scatter-label")
+                            .classed("dimmed", function () {
+                                return this !== hoveredLabel;
+                            });
+                        showWordTooltip(event, d);
                     })
-                    .on("mouseout", () => hideTooltip(tooltip));
-
-                if (filteredData.length === 0) {
-                    chart.append("text")
-                        .attr("class", "empty-state").attr("text-anchor", "middle")
-                        .attr("x", chartWidth / 2).attr("y", chartHeight / 2)
-                        .text("No words match your search.");
-                }
+                    .on("mouseout", () => {
+                        chart.selectAll(".scatter-label")
+                            .classed("dimmed", false);
+                        hideTooltip(tooltip);
+                    });
             }
 
             render();
 
             dropdown.on("change", render);
+            filterCheckbox.on("change", render);
             searchInput.on("input", render);
 
             const observer = new ResizeObserver(render);
@@ -915,4 +1025,5 @@
     </script>
 
 </body>
+
 </html>
