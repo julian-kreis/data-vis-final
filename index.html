@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -70,6 +70,62 @@
             stroke-width: 1.5px;
             stroke-dasharray: 5, 4;
         }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .nsfw-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        /* Hide default checkbox */
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        /* Track */
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            background-color: #ccc;
+            border-radius: 24px;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            transition: 0.3s;
+        }
+
+        /* Knob */
+        .slider::before {
+            content: "";
+            position: absolute;
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 2px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+
+        /* Checked state */
+        .toggle-switch input:checked+.slider {
+            background-color: #4caf50;
+        }
+
+        .toggle-switch input:checked+.slider::before {
+            transform: translateX(26px);
+        }
     </style>
 </head>
 
@@ -79,6 +135,14 @@
 
     <!-- Graph 0: Word frequency scatterplot -->
     <h3>Word Frequency vs. Frequency Ratio Compared to Other Genres</h3>
+
+    <div class="nsfw-filter">
+        <label for="nsfw-filter">NSFW Filter:</label>
+        <label class="toggle-switch">
+            <input id="nsfw-filter" type="checkbox" checked>
+            <span class="slider"></span>
+        </label>
+    </div>
 
     <div class="sort-control">
         <label for="genre-frequency-select">Genre:</label>
@@ -133,7 +197,17 @@
 
     <div id="chart3" class="chart-container"></div>
 
-    <script>
+    <script type="module">
+        import {
+            RegExpMatcher,
+            TextCensor,
+            asteriskCensorStrategy,
+            englishDataset,
+            englishRecommendedTransformers,
+            keepEndCensorStrategy,
+            keepStartCensorStrategy
+        } from "https://cdn.jsdelivr.net/npm/obscenity@0.4.6/+esm";
+
         const DATA_URL = "data/overall_summary.json";
         const WORD_FREQ_URL = "data/word_freq.json";
 
@@ -155,10 +229,21 @@
             pop: "#599b75"
         };
 
+        const matcher = new RegExpMatcher({
+            ...englishDataset.build(),
+            ...englishRecommendedTransformers,
+        });
+        const censor = new TextCensor().setStrategy(
+            keepStartCensorStrategy(
+                keepEndCensorStrategy(asteriskCensorStrategy())
+            )
+        );
+
         // Graph 0: Word frequency scatterplot
         function drawWordFrequencyChart(data) {
             const container = d3.select("#chart0");
             const dropdown = d3.select("#genre-frequency-select");
+            const filterCheckbox = d3.select("#nsfw-filter");
 
             const margin = {
                 top: 25,
@@ -298,13 +383,20 @@
                     .attr("r", 4)
                     .attr("fill", color)
                     .attr("stroke", color)
-                    .on("mouseover", function(event, d) {
+                    .on("mouseover", function (event, d) {
+                        const word = filterCheckbox.property("checked")
+                            ? censor.applyTo(
+                                d.word,
+                                matcher.getAllMatches(d.word)
+                            )
+                            : d.word;
+
                         tooltip.transition()
                             .duration(100)
                             .style("opacity", 1);
 
                         tooltip.html(`
-                            <strong>${d.word}</strong><br>
+                            <strong>${word}</strong><br>
                             Frequency Per 10000 Words:
                             ${d[frequencyField].toFixed(2)}<br>
                             Frequency Ratio vs. Other Genres:
@@ -319,6 +411,7 @@
             render();
 
             dropdown.on("change", render);
+            filterCheckbox.on("change", render);
 
             const observer = new ResizeObserver(render);
             observer.observe(container.node());
@@ -839,4 +932,5 @@
     </script>
 
 </body>
+
 </html>
