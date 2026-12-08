@@ -308,7 +308,7 @@
                             Frequency Per 10000 Words:
                             ${d[frequencyField].toFixed(2)}<br>
                             Frequency Ratio vs. Other Genres:
-                            ${d[ratioField].toFixed(4)}<br>
+                            ${d[ratioField].toFixed(2)}<br>
                         `)
                             .style("left", (event.pageX + 10) + "px")
                             .style("top", (event.pageY - 30) + "px");
@@ -425,9 +425,9 @@
 
             tooltip.html(`
                 <strong>${genreNames[d.genre] || d.genre} - ${metric.name}</strong><br>
-                Q1: ${d[metric.q1]}${metric.suffix || ""}<br>
-                Median: ${d[metric.median]}${metric.suffix || ""}<br>
-                Q3: ${d[metric.q3]}${metric.suffix || ""}
+                Q1: ${d[metric.q1].toFixed(2)}${metric.suffix || ""}<br>
+                Median: ${d[metric.median].toFixed(2)}${metric.suffix || ""}<br>
+                Q3: ${d[metric.q3].toFixed(2)}${metric.suffix || ""}
             `)
                 .style("left", (event.pageX + 10) + "px")
                 .style("top", (event.pageY - 30) + "px");
@@ -446,7 +446,7 @@
                 .attr("class", "legend")
                 .attr(
                     "transform",
-                    `translate(${width / 2 - totalLegendWidth / 2}, ${height - 42})`
+                    `translate(${width / 2 - totalLegendWidth / 2}, ${height - 15})`
                 );
 
             metrics.forEach((metric, i) => {
@@ -479,11 +479,14 @@
         }) {
             const chartNode = document.querySelector(container);
             const sortDropdown = d3.select(sortSelect);
+            const topMargin = axes.some(axis => axis.position === "top")
+                ? 55
+                : 25;
 
             const margin = {
-                top: 25,
+                top: topMargin,
                 right: 35,
-                bottom: 65,
+                bottom: 100,
                 left: 110
             };
 
@@ -519,7 +522,7 @@
 
                 const newHeight = Math.max(
                     190,
-                    65 + sortedData.length * 43 + 50
+                    margin.top + margin.bottom + sortedData.length * 43 + 25
                 );
 
                 const chartWidth = newWidth - margin.left - margin.right;
@@ -616,7 +619,7 @@
                                 "y",
                                 axis.position === "top"
                                     ? 13
-                                    : height - 15
+                                    : height - 55
                             )
                             .text(axis.label);
                     });
