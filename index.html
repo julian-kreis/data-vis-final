@@ -292,7 +292,22 @@
                 left: 75
             };
 
+            const duration = 750;
             const tooltip = createTooltip();
+
+            let svg;
+            let chart;
+            let grid;
+            let xAxis;
+            let yAxis;
+            let xLabel;
+            let yLabel;
+            let referenceLine;
+            let referenceLabel;
+            let labelLayer;
+
+            let width;
+            let height;
 
             function displayWord(d) {
                 return filterCheckbox.property("checked")
@@ -300,7 +315,22 @@
                     : d.word;
             }
 
-            function render() {
+            function showWordTooltip(event, d, frequencyField, ratioField, genre) {
+                tooltip.transition()
+                    .duration(100)
+                    .style("opacity", 1);
+
+                tooltip.html(`
+                    <strong>${displayWord(d)}</strong><br>
+                    Frequency Per 10000 Words in ${genreNames[genre]}:
+                    ${d[frequencyField].toFixed(2)}<br>
+                    Used ${d[ratioField].toFixed(2)}x as frequently in ${genreNames[genre]} as in other genres
+                `)
+                    .style("left", (event.pageX + 10) + "px")
+                    .style("top", (event.pageY - 30) + "px");
+            }
+
+            function render(animate = true) {
                 const genre = dropdown.property("value");
 
                 const frequencyField = `${genre}_per_10000_words`;
@@ -312,31 +342,100 @@
                     d[frequencyField] >= 1 &&
                     d[ratioField] != null
                 );
-                const searchTerm = searchInput.property("value").trim().toLowerCase();
-                const filteredData = genreData.filter(d => d.word.toLowerCase().includes(searchTerm));
 
-                const width = Math.max(720, container.node().clientWidth);
-                const height = 480;
+                const searchTerm = searchInput.property("value")
+                    .trim()
+                    .toLowerCase();
 
-                const chartWidth = width - margin.left - margin.right;
-                const chartHeight = height - margin.top - margin.bottom;
+                const filteredData = genreData.filter(d =>
+                    d.word.toLowerCase().includes(searchTerm)
+                );
 
-                container.selectAll("*").remove();
+                const newWidth = Math.max(720, container.node().clientWidth);
+                const newHeight = 480;
 
-                const svg = container.append("svg")
-                    .attr("width", width)
-                    .attr("height", height);
+                const chartWidth = newWidth - margin.left - margin.right;
+                const chartHeight = newHeight - margin.top - margin.bottom;
 
-                const chart = svg.append("g")
-                    .attr(
-                        "transform",
-                        `translate(${margin.left},${margin.top})`
-                    );
+                // Only recreate the SVG when its dimensions change.
+                // Genre changes will preserve existing word elements.
+                if (
+                    !svg ||
+                    newWidth !== width ||
+                    newHeight !== height
+                ) {
+                    container.selectAll("*").remove();
 
+                    width = newWidth;
+                    height = newHeight;
+
+                    svg = container.append("svg")
+                        .attr("width", width)
+                        .attr("height", height);
+
+                    chart = svg.append("g")
+                        .attr(
+                            "transform",
+                            `translate(${margin.left},${margin.top})`
+                        );
+
+                    // Grid
+                    grid = chart.append("g")
+                        .attr("class", "grid");
+
+                    // Axes
+                    xAxis = chart.append("g")
+                        .attr("class", "axis")
+                        .attr("transform", `translate(0,${chartHeight})`);
+
+                    yAxis = chart.append("g")
+                        .attr("class", "axis");
+
+                    // X axis label
+                    xLabel = svg.append("text")
+                        .attr("class", "axis-label")
+                        .attr("text-anchor", "middle")
+                        .attr("x", margin.left + chartWidth / 2)
+                        .attr("y", height - 12)
+                        .text("Word Frequency per 10,000 Words");
+
+                    // Y axis label
+                    yLabel = svg.append("text")
+                        .attr("class", "axis-label")
+                        .attr("text-anchor", "middle")
+                        .attr(
+                            "transform",
+                            `translate(18,${margin.top + chartHeight / 2}) rotate(-90)`
+                        );
+
+                    // Reference line
+                    referenceLine = chart.append("line")
+                        .attr("class", "reference-line");
+
+                    // Reference line label.
+                    // Created once and animated vertically during rendering.
+                    referenceLabel = chart.append("text")
+                        .attr("class", "reference-line-label")
+                        .attr("x", -20)
+                        .attr("text-anchor", "end")
+                        .attr("font-size", 11)
+                        .attr("fill", "#c64c68")
+                        .text("Avg usage");
+
+                    // Separate layer for words.
+                    // This is preserved between genre changes.
+                    labelLayer = chart.append("g")
+                        .attr("class", "word-labels");
+                }
+
+                // Scales
                 const x = d3.scaleLog()
                     .domain([
                         1,
-                        d3.max(genreData, d => d[frequencyField]) * 1.05
+                        Math.max(
+                            1.05,
+                            d3.max(genreData, d => d[frequencyField]) * 1.05
+                        )
                     ])
                     .range([0, chartWidth]);
 
@@ -354,134 +453,149 @@
                 const wordFontSize = d3.scaleSqrt()
                     .domain([
                         1,
-                        d3.max(filteredData, d => d[frequencyField])
+                        Math.max(
+                            1,
+                            d3.max(genreData, d => d[frequencyField])
+                        )
                     ])
                     .range([8, 18])
                     .clamp(true);
 
-                function showWordTooltip(event, d) {
-                    tooltip.transition()
-                        .duration(100)
-                        .style("opacity", 1);
+                const transition = d3.transition()
+                    .duration(animate ? duration : 0)
+                    .ease(d3.easeCubicInOut);
 
-                    tooltip.html(`
-                        <strong>${displayWord(d)}</strong><br>
-                        Frequency Per 10000 Words:
-                        ${d[frequencyField].toFixed(2)}<br>
-                        Frequency Ratio vs. Other Genres:
-                        ${d[ratioField].toFixed(2)}<br>
-                    `)
-                        .style("left", (event.pageX + 10) + "px")
-                        .style("top", (event.pageY - 30) + "px");
-                }
-
-                // Grid lines
-                chart.append("g")
-                    .attr("class", "grid")
+                // Update grid
+                grid.transition(transition)
                     .call(
                         d3.axisLeft(y)
                             .tickSize(-chartWidth)
                             .tickFormat("")
-                    )
-                    .selectAll("line")
+                    );
+
+                grid.selectAll("line")
                     .attr("stroke", "#ddd")
                     .attr("stroke-dasharray", "2,2");
 
-                chart.select(".grid .domain").remove();
+                grid.select(".domain").remove();
 
-                // X axis
-                chart.append("g")
-                    .attr("class", "axis")
-                    .attr("transform", `translate(0,${chartHeight})`)
+                // Update axes
+                xAxis.transition(transition)
                     .call(d3.axisBottom(x));
 
-                // Y axis
-                chart.append("g")
-                    .attr("class", "axis")
+                yAxis.transition(transition)
                     .call(d3.axisLeft(y));
 
-                // X axis label
-                svg.append("text")
-                    .attr("class", "axis-label")
-                    .attr("text-anchor", "middle")
-                    .attr("x", margin.left + chartWidth / 2)
-                    .attr("y", height - 12)
-                    .text("Word Frequency per 10,000 Words");
+                // Update Y axis label immediately, without a transition.
+                yLabel.selectAll("tspan").remove();
 
-                // Y axis label
-                const label = svg.append("text")
-                    .attr("class", "axis-label")
-                    .attr("text-anchor", "middle")
-                    .attr(
-                        "transform",
-                        `translate(18,${margin.top + chartHeight / 2}) rotate(-90)`
-                    );
-
-                label.append("tspan")
+                yLabel.append("tspan")
                     .attr("x", 0)
                     .attr("dy", "-0.5em")
                     .text(`Frequency in ${genreNames[genre]} vs. Other Genres`);
 
-                label.append("tspan")
+                yLabel.append("tspan")
                     .attr("x", 0)
                     .attr("dy", "1.2em")
-                    .text(`(>1 = more common, <1 = less common)`);
+                    .text("(>1 = more common, <1 = less common)");
 
-                // Reference line at ratio = 1
-                chart.append("line")
-                    .attr("class", "reference-line")
+                // Update reference line
+                referenceLine.transition(transition)
                     .attr("x1", 0)
                     .attr("x2", chartWidth)
                     .attr("y1", y(1))
                     .attr("y2", y(1));
 
-                // Reference line label
-                chart.append("text")
-                    .attr("x", -28)
-                    .attr("y", y(1) + 1)
-                    .attr("text-anchor", "end")
-                    .attr("font-size", 11)
-                    .attr("fill", "#c64c68")
-                    .text("Av. usage");
+                // Animate Avg usage vertically with the reference line.
+                // Its horizontal position remains fixed.
+                referenceLabel.transition(transition)
+                    .attr("x", -20)
+                    .attr("y", y(1) + 1);
 
-                // Scale word size with its frequency.
-                chart.selectAll(".scatter-label")
-                    .data(filteredData)
-                    .enter()
+                // Join words using the actual word as the key.
+                // This allows D3 to recognize words across genres.
+                const words = labelLayer.selectAll(".scatter-label")
+                    .data(filteredData, d => d.word);
+
+                // Remove words that aren't present in the new genre.
+                words.exit()
+                    .interrupt()
+                    .transition()
+                    .duration(400)
+                    .style("opacity", 0)
+                    .attr("font-size", 0)
+                    .remove();
+
+                // Add newly appearing words.
+                const enteringWords = words.enter()
                     .append("text")
                     .attr("class", "scatter-label")
-                    .attr("x", d => x(d[frequencyField]))
-                    .attr("y", d => y(d[ratioField]))
+                    .attr("x", chartWidth / 2)
+                    .attr("y", chartHeight / 2)
                     .attr("text-anchor", "middle")
                     .attr("dominant-baseline", "middle")
+                    .attr("font-size", 0)
+                    .attr("fill", color)
+                    .style("opacity", 0)
+                    .text(displayWord);
+
+                // Combine existing and newly added words.
+                const allWords = enteringWords.merge(words);
+
+                // Update word positions, sizes, and colors.
+                // Existing words smoothly move to their new positions.
+                allWords
+                    .interrupt()
+                    .classed("dimmed", false)
+                    .text(displayWord)
+                    .transition()
+                    .duration(animate ? duration : 0)
+                    .ease(d3.easeCubicInOut)
+                    .attr("x", d => x(d[frequencyField]))
+                    .attr("y", d => y(d[ratioField]))
                     .attr("font-size", d => wordFontSize(d[frequencyField]))
                     .attr("fill", color)
-                    .text(displayWord)
+                    .style("opacity", 1);
+
+                // Hover interactions
+                allWords
                     .on("mouseover", function (event, d) {
                         const hoveredLabel = this;
-                        chart.selectAll(".scatter-label")
+
+                        labelLayer.selectAll(".scatter-label")
                             .classed("dimmed", function () {
                                 return this !== hoveredLabel;
                             });
-                        showWordTooltip(event, d);
+
+                        showWordTooltip(
+                            event,
+                            d,
+                            frequencyField,
+                            ratioField,
+                            genre
+                        );
                     })
                     .on("mouseout", () => {
-                        chart.selectAll(".scatter-label")
+                        labelLayer.selectAll(".scatter-label")
                             .classed("dimmed", false);
+
                         hideTooltip(tooltip);
                     });
             }
 
-            render();
+            render(false);
 
-            dropdown.on("change", render);
-            filterCheckbox.on("change", render);
-            searchInput.on("input", render);
+            // Animate when changing genre.
+            dropdown.on("change", () => render(true));
 
-            const observer = new ResizeObserver(render);
+            // Also update when changing filters.
+            filterCheckbox.on("change", () => render(true));
+            searchInput.on("input", () => render(true));
+
+            // Resize without animating.
+            const observer = new ResizeObserver(() => render(false));
             observer.observe(container.node());
         }
-
         function drawWordCloud(data) {
             const container = d3.select("#wordcloud");
             const chartNode = container.node();
