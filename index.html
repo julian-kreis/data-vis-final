@@ -277,7 +277,6 @@
                 keepEndCensorStrategy(asteriskCensorStrategy())
             )
         );
-
         
         
         // Graph 0: Word frequency scatterplot
@@ -306,7 +305,6 @@
             let yLabel;
             let referenceLine;
             let referenceLabel;
-            let averageUsageLabel;
             let labelLayer;
 
             let width;
@@ -318,17 +316,16 @@
                     : d.word;
             }
 
-            function showWordTooltip(event, d, frequencyField, ratioField) {
+            function showWordTooltip(event, d, frequencyField, ratioField, genre) {
                 tooltip.transition()
                     .duration(100)
                     .style("opacity", 1);
 
                 tooltip.html(`
                     <strong>${displayWord(d)}</strong><br>
-                    Frequency Per 10000 Words:
+                    Frequency Per 10000 Words in ${genreNames[genre]}:
                     ${d[frequencyField].toFixed(2)}<br>
-                    Frequency Ratio vs. Other Genres:
-                    ${d[ratioField].toFixed(4)}<br>
+                    Used ${d[ratioField].toFixed(2)}x as frequently in ${genreNames[genre]} as in other genres
                 `)
                     .style("left", (event.pageX + 10) + "px")
                     .style("top", (event.pageY - 30) + "px");
@@ -416,22 +413,15 @@
                     referenceLine = chart.append("line")
                         .attr("class", "reference-line");
 
-                    // Right-side reference label
+                    // Reference line label.
+                    // Created once and animated vertically during rendering.
                     referenceLabel = chart.append("text")
-                        .attr("text-anchor", "end")
-                        .attr("font-size", 11)
-                        .attr("fill", "#c64c68")
-                        .text("Average usage (1.0)");
-
-                    // Left-side reference label.
-                    // Create it once instead of appending it on every render.
-                    averageUsageLabel = chart.append("text")
                         .attr("class", "reference-line-label")
-                        .attr("x", -28)
+                        .attr("x", -20)
                         .attr("text-anchor", "end")
                         .attr("font-size", 11)
                         .attr("fill", "#c64c68")
-                        .text("Av. usage");
+                        .text("Avg usage");
 
                     // Separate layer for words.
                     // This is preserved between genre changes.
@@ -472,25 +462,6 @@
                     .range([8, 18])
                     .clamp(true);
 
-                function showWordTooltip(event, d) {
-                    tooltip.transition()
-                        .duration(100)
-                        .style("opacity", 1);
-
-                    tooltip.html(`
-                        <strong>${displayWord(d)}</strong><br>
-                        Frequency Per 10000 Words:
-                        ${d[frequencyField].toFixed(2)}<br>
-                        Frequency Ratio vs. Other Genres:
-                        ${d[ratioField].toFixed(2)}<br>
-                    `)
-                        .style("left", (event.pageX + 10) + "px")
-                        .style("top", (event.pageY - 30) + "px");
-                }
-
-                // Grid lines
-                chart.append("g")
-                    .attr("class", "grid")
                 const transition = d3.transition()
                     .duration(animate ? duration : 0)
                     .ease(d3.easeCubicInOut);
@@ -536,13 +507,11 @@
                     .attr("y1", y(1))
                     .attr("y2", y(1));
 
-                // Update reference labels without creating new elements.
-                averageUsageLabel
-                    .attr("y", y(1) + 1);
-
+                // Animate Avg usage vertically with the reference line.
+                // Its horizontal position remains fixed.
                 referenceLabel.transition(transition)
-                    .attr("x", chartWidth - 5)
-                    .attr("y", y(1) - 7);
+                    .attr("x", -20)
+                    .attr("y", y(1) + 1);
 
                 // Join words using the actual word as the key.
                 // This allows D3 to recognize words across genres.
@@ -603,7 +572,8 @@
                             event,
                             d,
                             frequencyField,
-                            ratioField
+                            ratioField,
+                            genre
                         );
                     })
                     .on("mouseout", () => {
@@ -627,6 +597,7 @@
             const observer = new ResizeObserver(() => render(false));
             observer.observe(container.node());
         }
+
 
 
         // Metrics for the word-count graph
