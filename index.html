@@ -472,6 +472,25 @@
                     .range([8, 18])
                     .clamp(true);
 
+                function showWordTooltip(event, d) {
+                    tooltip.transition()
+                        .duration(100)
+                        .style("opacity", 1);
+
+                    tooltip.html(`
+                        <strong>${displayWord(d)}</strong><br>
+                        Frequency Per 10000 Words:
+                        ${d[frequencyField].toFixed(2)}<br>
+                        Frequency Ratio vs. Other Genres:
+                        ${d[ratioField].toFixed(2)}<br>
+                    `)
+                        .style("left", (event.pageX + 10) + "px")
+                        .style("top", (event.pageY - 30) + "px");
+                }
+
+                // Grid lines
+                chart.append("g")
+                    .attr("class", "grid")
                 const transition = d3.transition()
                     .duration(animate ? duration : 0)
                     .ease(d3.easeCubicInOut);
