@@ -279,6 +279,7 @@
         );
         
         
+        
         // Graph 0: Word frequency scatterplot
         function drawWordFrequencyChart(data) {
             const container = d3.select("#chart0");
@@ -544,28 +545,19 @@
                 const allWords = enteringWords.merge(words);
 
                 // Update word positions, sizes, and colors.
-                // Existing words smoothly move to their new positions.
                 allWords
                     .interrupt()
-                    .classed("dimmed", false)
                     .text(displayWord)
-                    .transition()
-                    .duration(animate ? duration : 0)
-                    .ease(d3.easeCubicInOut)
-                    .attr("x", d => x(d[frequencyField]))
-                    .attr("y", d => y(d[ratioField]))
-                    .attr("font-size", d => wordFontSize(d[frequencyField]))
-                    .attr("fill", color)
-                    .style("opacity", 1);
+                    .classed("dimmed", false);
 
-                // Hover interactions
+                // Attach hover interactions before starting transitions.
                 allWords
-                    .on("mouseover", function (event, d) {
+                    .on("pointerenter", function (event, d) {
                         const hoveredLabel = this;
 
                         labelLayer.selectAll(".scatter-label")
-                            .classed("dimmed", function () {
-                                return this !== hoveredLabel;
+                            .style("opacity", function () {
+                                return this === hoveredLabel ? 1 : 0.2;
                             });
 
                         showWordTooltip(
@@ -576,12 +568,23 @@
                             genre
                         );
                     })
-                    .on("mouseout", () => {
+                    .on("pointerleave", () => {
                         labelLayer.selectAll(".scatter-label")
-                            .classed("dimmed", false);
+                            .style("opacity", 1);
 
                         hideTooltip(tooltip);
                     });
+
+                // Animate word positions, sizes, and colors.
+                allWords
+                    .transition()
+                    .duration(animate ? duration : 0)
+                    .ease(d3.easeCubicInOut)
+                    .attr("x", d => x(d[frequencyField]))
+                    .attr("y", d => y(d[ratioField]))
+                    .attr("font-size", d => wordFontSize(d[frequencyField]))
+                    .attr("fill", color)
+                    .style("opacity", 1);
             }
 
             render(false);
