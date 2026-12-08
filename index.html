@@ -485,7 +485,13 @@
                     .call(d3.axisBottom(x));
 
                 yAxis.transition(transition)
-                    .call(d3.axisLeft(y));
+                    .call(
+                        d3.axisLeft(y)
+                            .tickValues(
+                                y.ticks().filter(d => Number.isInteger(d))
+                            )
+                            .tickFormat(d => String(d))
+                    );
 
                 // Update Y axis label immediately, without a transition.
                 yLabel.selectAll("tspan").remove();
