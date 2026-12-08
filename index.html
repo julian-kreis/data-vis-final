@@ -437,12 +437,12 @@
 
                 // Reference line label
                 chart.append("text")
-                    .attr("x", chartWidth - 5)
-                    .attr("y", y(1) - 7)
+                    .attr("x", -28)
+                    .attr("y", y(1) + 1)
                     .attr("text-anchor", "end")
                     .attr("font-size", 11)
                     .attr("fill", "#c64c68")
-                    .text("Average usage (1.0)");
+                    .text("Av. usage");
 
                 // Scale word size with its frequency.
                 chart.selectAll(".scatter-label")
