@@ -651,13 +651,39 @@
                         ? (metrics.length === 4 ? 4 : 7)
                         : 11;
 
-                    metrics.forEach(metric => {
+                    metrics.forEach((metric, metricIndex) => {
                         const x = xScales[metric.axis];
 
                         const offset = metric.offset || 0;
+                        const metricClass = `metric-${metricIndex}`;
+
+                        function setMetricOpacity(activeMetricIndex) {
+                            chart.selectAll(".metric-mark")
+                                .interrupt()
+                                .transition()
+                                .duration(150)
+                                .style("opacity", function() {
+                                    return activeMetricIndex === null ||
+                                        d3.select(this).classed(
+                                            `metric-${activeMetricIndex}`
+                                        )
+                                        ? 1
+                                        : 0.34;
+                                });
+                        }
+
+                        function handleMetricMouseover(event, d) {
+                            setMetricOpacity(metricIndex);
+                            showTooltip(event, d, metric, tooltip);
+                        }
+
+                        function handleMetricMouseout() {
+                            setMetricOpacity(null);
+                            hideTooltip(tooltip);
+                        }
 
                         rows.append("rect")
-                            .attr("class", "box")
+                            .attr("class", `box metric-mark ${metricClass}`)
                             .attr("x", d => x(d[metric.q1]))
                             .attr(
                                 "y",
@@ -669,14 +695,11 @@
                             .attr("height", boxHeight)
                             .attr("fill", metric.color)
                             .attr("stroke", metric.color)
-                            .on("mouseover", (event, d) =>
-                                showTooltip(event, d, metric, tooltip)
-                            )
-                            .on("mouseout", () =>
-                                hideTooltip(tooltip)
-                            );
+                            .on("mouseover", handleMetricMouseover)
+                            .on("mouseout", handleMetricMouseout);
 
                         rows.append("line")
+                            .attr("class", `metric-mark ${metricClass}`)
                             .attr("x1", d => x(d[metric.median]))
                             .attr("x2", d => x(d[metric.median]))
                             .attr(
@@ -688,7 +711,9 @@
                                 y.bandwidth() / 2 + offset + medianHalfHeight
                             )
                             .attr("stroke", metric.color)
-                            .attr("stroke-width", 2);
+                            .attr("stroke-width", 2)
+                            .on("mouseover", handleMetricMouseover)
+                            .on("mouseout", handleMetricMouseout);
                     });
 
                     drawLegend(svg, metrics, width, height);
