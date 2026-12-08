@@ -18,6 +18,32 @@
             margin-bottom: 35px;
         }
 
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .section-heading h2 {
+            margin-top: 0;
+        }
+
+        .word-search {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .word-search input {
+            box-sizing: border-box;
+            width: 250px;
+            max-width: 100%;
+            padding: 8px 10px;
+            font-size: 14px;
+        }
+
         .box {
             fill-opacity: 0.35;
             stroke-width: 2px;
@@ -133,7 +159,18 @@
 
 <body>
 
-    <h2>Most Common Words in Each Music Genre</h2>
+    <div class="section-heading">
+        <h2>Most Common Words in Each Music Genre</h2>
+        <label class="word-search" for="word-search">
+            Search words:
+            <input
+                id="word-search"
+                type="search"
+                placeholder="Type a word"
+                autocomplete="off"
+            >
+        </label>
+    </div>
 
     <!-- Graph 0: Word frequency scatterplot -->
     <h3>Word Frequency vs. Frequency Ratio Compared to Other Genres</h3>
@@ -246,6 +283,7 @@
             const container = d3.select("#chart0");
             const dropdown = d3.select("#genre-frequency-select");
             const filterCheckbox = d3.select("#nsfw-filter");
+            const searchInput = d3.select("#word-search");
 
             const margin = {
                 top: 25,
@@ -270,10 +308,12 @@
 
                 const color = genreColors[genre];
 
-                const filteredData = data.filter(d =>
+                const genreData = data.filter(d =>
                     d[frequencyField] >= 1 &&
                     d[ratioField] != null
                 );
+                const searchTerm = searchInput.property("value").trim().toLowerCase();
+                const filteredData = genreData.filter(d => d.word.toLowerCase().includes(searchTerm));
 
                 const width = Math.max(720, container.node().clientWidth);
                 const height = 480;
@@ -296,7 +336,7 @@
                 const x = d3.scaleLog()
                     .domain([
                         1,
-                        d3.max(filteredData, d => d[frequencyField]) * 1.05
+                        d3.max(genreData, d => d[frequencyField]) * 1.05
                     ])
                     .range([0, chartWidth]);
 
@@ -304,9 +344,9 @@
                     .domain([
                         Math.min(
                             0,
-                            d3.min(filteredData, d => d[ratioField]) * 0.95
+                            d3.min(genreData, d => d[ratioField]) * 0.95
                         ),
-                        d3.max(filteredData, d => d[ratioField]) * 1.05
+                        d3.max(genreData, d => d[ratioField]) * 1.05
                     ])
                     .nice()
                     .range([chartHeight, 0]);
@@ -436,6 +476,7 @@
 
             dropdown.on("change", render);
             filterCheckbox.on("change", render);
+            searchInput.on("input", render);
 
             const observer = new ResizeObserver(render);
             observer.observe(container.node());
@@ -542,9 +583,9 @@
 
             tooltip.html(`
                 <strong>${genreNames[d.genre] || d.genre} - ${metric.name}</strong><br>
-                Q1: ${d[metric.q1]}${metric.suffix || ""}<br>
-                Median: ${d[metric.median]}${metric.suffix || ""}<br>
-                Q3: ${d[metric.q3]}${metric.suffix || ""}
+                Q1: ${d[metric.q1].toFixed(2)}${metric.suffix || ""}<br>
+                Median: ${d[metric.median].toFixed(2)}${metric.suffix || ""}<br>
+                Q3: ${d[metric.q3].toFixed(2)}${metric.suffix || ""}
             `)
                 .style("left", (event.pageX + 10) + "px")
                 .style("top", (event.pageY - 30) + "px");
@@ -563,7 +604,7 @@
                 .attr("class", "legend")
                 .attr(
                     "transform",
-                    `translate(${width / 2 - totalLegendWidth / 2}, ${height - 42})`
+                    `translate(${width / 2 - totalLegendWidth / 2}, ${height - 15})`
                 );
 
             metrics.forEach((metric, i) => {
@@ -596,11 +637,14 @@
         }) {
             const chartNode = document.querySelector(container);
             const sortDropdown = d3.select(sortSelect);
+            const topMargin = axes.some(axis => axis.position === "top")
+                ? 55
+                : 25;
 
             const margin = {
-                top: 25,
+                top: topMargin,
                 right: 35,
-                bottom: 65,
+                bottom: 100,
                 left: 110
             };
 
@@ -636,7 +680,7 @@
 
                 const newHeight = Math.max(
                     190,
-                    65 + sortedData.length * 43 + 50
+                    margin.top + margin.bottom + sortedData.length * 43 + 25
                 );
 
                 const chartWidth = newWidth - margin.left - margin.right;
@@ -733,7 +777,7 @@
                                 "y",
                                 axis.position === "top"
                                     ? 13
-                                    : height - 15
+                                    : height - 55
                             )
                             .text(axis.label);
                     });
@@ -765,13 +809,39 @@
                         ? (metrics.length === 4 ? 4 : 7)
                         : 11;
 
-                    metrics.forEach(metric => {
+                    metrics.forEach((metric, metricIndex) => {
                         const x = xScales[metric.axis];
 
                         const offset = metric.offset || 0;
+                        const metricClass = `metric-${metricIndex}`;
+
+                        function setMetricOpacity(activeMetricIndex) {
+                            chart.selectAll(".metric-mark")
+                                .interrupt()
+                                .transition()
+                                .duration(150)
+                                .style("opacity", function() {
+                                    return activeMetricIndex === null ||
+                                        d3.select(this).classed(
+                                            `metric-${activeMetricIndex}`
+                                        )
+                                        ? 1
+                                        : 0.34;
+                                });
+                        }
+
+                        function handleMetricMouseover(event, d) {
+                            setMetricOpacity(metricIndex);
+                            showTooltip(event, d, metric, tooltip);
+                        }
+
+                        function handleMetricMouseout() {
+                            setMetricOpacity(null);
+                            hideTooltip(tooltip);
+                        }
 
                         rows.append("rect")
-                            .attr("class", "box")
+                            .attr("class", `box metric-mark ${metricClass}`)
                             .attr("x", d => x(d[metric.q1]))
                             .attr(
                                 "y",
@@ -783,14 +853,11 @@
                             .attr("height", boxHeight)
                             .attr("fill", metric.color)
                             .attr("stroke", metric.color)
-                            .on("mouseover", (event, d) =>
-                                showTooltip(event, d, metric, tooltip)
-                            )
-                            .on("mouseout", () =>
-                                hideTooltip(tooltip)
-                            );
+                            .on("mouseover", handleMetricMouseover)
+                            .on("mouseout", handleMetricMouseout);
 
                         rows.append("line")
+                            .attr("class", `metric-mark ${metricClass}`)
                             .attr("x1", d => x(d[metric.median]))
                             .attr("x2", d => x(d[metric.median]))
                             .attr(
@@ -802,7 +869,9 @@
                                 y.bandwidth() / 2 + offset + medianHalfHeight
                             )
                             .attr("stroke", metric.color)
-                            .attr("stroke-width", 2);
+                            .attr("stroke-width", 2)
+                            .on("mouseover", handleMetricMouseover)
+                            .on("mouseout", handleMetricMouseout);
                     });
 
                     drawLegend(svg, metrics, width, height);
