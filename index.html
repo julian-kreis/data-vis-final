@@ -18,6 +18,32 @@
             margin-bottom: 35px;
         }
 
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .section-heading h2 {
+            margin-top: 0;
+        }
+
+        .word-search {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .word-search input {
+            box-sizing: border-box;
+            width: 250px;
+            max-width: 100%;
+            padding: 8px 10px;
+            font-size: 14px;
+        }
+
         .box {
             fill-opacity: 0.35;
             stroke-width: 2px;
@@ -75,7 +101,18 @@
 
 <body>
 
-    <h2>Most Common Words in Each Music Genre</h2>
+    <div class="section-heading">
+        <h2>Most Common Words in Each Music Genre</h2>
+        <label class="word-search" for="word-search">
+            Search words:
+            <input
+                id="word-search"
+                type="search"
+                placeholder="Type a word"
+                autocomplete="off"
+            >
+        </label>
+    </div>
 
     <!-- Graph 0: Word frequency scatterplot -->
     <h3>Word Frequency vs. Frequency Ratio Compared to Other Genres</h3>
@@ -159,6 +196,7 @@
         function drawWordFrequencyChart(data) {
             const container = d3.select("#chart0");
             const dropdown = d3.select("#genre-frequency-select");
+            const searchInput = d3.select("#word-search");
 
             const margin = {
                 top: 25,
@@ -177,10 +215,12 @@
 
                 const color = genreColors[genre];
 
-                const filteredData = data.filter(d =>
+                const genreData = data.filter(d =>
                     d[frequencyField] >= 1 &&
                     d[ratioField] != null
                 );
+                const searchTerm = searchInput.property("value").trim().toLowerCase();
+                const filteredData = genreData.filter(d => d.word.toLowerCase().includes(searchTerm));
 
                 const width = Math.max(720, container.node().clientWidth);
                 const height = 480;
@@ -203,7 +243,7 @@
                 const x = d3.scaleLog()
                     .domain([
                         1,
-                        d3.max(filteredData, d => d[frequencyField]) * 1.05
+                        d3.max(genreData, d => d[frequencyField]) * 1.05
                     ])
                     .range([0, chartWidth]);
 
@@ -211,9 +251,9 @@
                     .domain([
                         Math.min(
                             0,
-                            d3.min(filteredData, d => d[ratioField]) * 0.95
+                            d3.min(genreData, d => d[ratioField]) * 0.95
                         ),
-                        d3.max(filteredData, d => d[ratioField]) * 1.05
+                        d3.max(genreData, d => d[ratioField]) * 1.05
                     ])
                     .nice()
                     .range([chartHeight, 0]);
@@ -314,11 +354,19 @@
                             .style("top", (event.pageY - 30) + "px");
                     })
                     .on("mouseout", () => hideTooltip(tooltip));
+
+                if (filteredData.length === 0) {
+                    chart.append("text")
+                        .attr("class", "empty-state").attr("text-anchor", "middle")
+                        .attr("x", chartWidth / 2).attr("y", chartHeight / 2)
+                        .text("No words match your search.");
+                }
             }
 
             render();
 
             dropdown.on("change", render);
+            searchInput.on("input", render);
 
             const observer = new ResizeObserver(render);
             observer.observe(container.node());
