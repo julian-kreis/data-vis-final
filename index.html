@@ -163,12 +163,7 @@
         <h2>Most Common Words in Each Music Genre</h2>
         <label class="word-search" for="word-search">
             Search words:
-            <input
-                id="word-search"
-                type="search"
-                placeholder="Type a word"
-                autocomplete="off"
-            >
+            <input id="word-search" type="search" placeholder="Type a word" autocomplete="off">
         </label>
     </div>
 
@@ -195,6 +190,9 @@
     </div>
 
     <div id="chart0" class="chart-container"></div>
+
+    <h3>Word Cloud Across All Genres</h3>
+    <div id="wordcloud" class="chart-container"></div>
 
     <h2>A Typical Song in Each Music Genre</h2>
 
@@ -247,6 +245,8 @@
             keepStartCensorStrategy
         } from "https://cdn.jsdelivr.net/npm/obscenity@0.4.6/+esm";
 
+        import cloud from "https://cdn.jsdelivr.net/npm/d3-cloud@1.2.7/+esm";
+
         const DATA_URL = "data/overall_summary.json";
         const WORD_FREQ_URL = "data/word_freq.json";
 
@@ -278,8 +278,7 @@
             )
         );
         
-        
-        
+
         // Graph 0: Word frequency scatterplot
         function drawWordFrequencyChart(data) {
             const container = d3.select("#chart0");
@@ -600,9 +599,72 @@
             const observer = new ResizeObserver(() => render(false));
             observer.observe(container.node());
         }
+        function drawWordCloud(data) {
+            const container = d3.select("#wordcloud");
+            const chartNode = container.node();
+            const height = 420;
+            const words = data
+                .filter(d => Number.isFinite(d.overall_count) && d.overall_count > 0)
+                .slice(0, 80);
 
+            if (!chartNode) {
+                throw new Error("Word cloud container #wordcloud was not found.");
+            }
 
+            function render() {
+                const width = Math.max(320, chartNode.clientWidth);
+                const fontSize = d3.scaleSqrt()
+                    .domain(d3.extent(words, d => d.overall_count))
+                    .range([12, 56]);
 
+                container.selectAll("*").remove();
+
+                if (words.length === 0) {
+                    container.append("p").text("No word frequency data available.");
+                    return;
+                }
+
+                cloud()
+                    .size([width, height])
+                    .words(words.map(d => ({
+                        text: d.word,
+                        value: d.overall_count,
+                        size: fontSize(d.overall_count)
+                    })))
+                    .padding(3)
+                    .rotate(0)
+                    .font("Impact")
+                    .fontSize(d => d.size)
+                    .on("end", layoutWords => {
+                        const svg = container.append("svg")
+                            .attr("viewBox", `0 0 ${width} ${height}`)
+                            .attr("role", "img")
+                            .attr("aria-label", "Word cloud of the most frequent words across all genres")
+                            .style("display", "block")
+                            .style("width", "100%")
+                            .style("height", "auto");
+
+                        svg.append("g")
+                            .attr("transform", `translate(${width / 2}, ${height / 2})`)
+                            .selectAll("text")
+                            .data(layoutWords)
+                            .enter()
+                            .append("text")
+                            .attr("text-anchor", "middle")
+                            .attr("transform", d => `translate(${d.x}, ${d.y}) rotate(${d.rotate})`)
+                            .style("font-family", "Impact, sans-serif")
+                            .style("font-size", d => `${d.size}px`)
+                            .style("fill", (d, i) => d3.schemeCategory10[i % 10])
+                            .text(d => d.text);
+                    })
+                    .start();
+            }
+
+            render();
+
+            const observer = new ResizeObserver(render);
+            observer.observe(chartNode);
+        }
         // Metrics for the word-count graph
         const wordMetrics = [
             {
@@ -941,7 +1003,7 @@
                                 .interrupt()
                                 .transition()
                                 .duration(150)
-                                .style("opacity", function() {
+                                .style("opacity", function () {
                                     return activeMetricIndex === null ||
                                         d3.select(this).classed(
                                             `metric-${activeMetricIndex}`
@@ -1033,6 +1095,8 @@
 
             // Graph 0: Word frequency scatterplot
             drawWordFrequencyChart(wordFreqData);
+
+            drawWordCloud(wordFreqData);
 
             // Graph 1: Word counts
             drawChart({
