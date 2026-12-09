@@ -9,18 +9,23 @@
     <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 
     <style>
+        :root {
+            --chart-width: 1100px;
+        }
+
         body {
             font-family: Arial, sans-serif;
+            min-width: var(--chart-width);
         }
 
         .chart-container {
-            width: 100%;
-            margin-bottom: 35px;
+            width: var(--chart-width);
+            margin: 0 auto 35px;
         }
 
         .section-heading {
             display: flex;
-            justify-content: space-between;
+            justify-content: center;
             align-items: center;
             gap: 16px;
             flex-wrap: wrap;
@@ -28,11 +33,13 @@
 
         .section-heading h2 {
             margin-top: 0;
+            text-align: center;
         }
 
         .word-search {
             display: flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
         }
 
@@ -42,6 +49,36 @@
             max-width: 100%;
             padding: 8px 10px;
             font-size: 14px;
+        }
+
+        .most-common {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            width: var(--chart-width);
+            margin: 0 auto;
+        }
+
+        .most-common h3 {
+            flex-basis: 100%;
+            text-align: center;
+        }
+
+        .typical-song {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            width: var(--chart-width);
+            margin: 0 auto;
+        }
+
+        .typical-song h3 {
+            flex-basis: 100%;
+            text-align: center;
         }
 
         .box {
@@ -158,81 +195,85 @@
 </head>
 
 <body>
-
-    <div class="section-heading">
-        <h2>Most Common Words in Each Music Genre</h2>
+    <!-- Graph 0: Word frequency scatterplot -->
+    <div class="most-common">
+        <div class="section-heading">
+            <h2>Most Common Words in Each Music Genre</h2>
+        </div>
+        <h3>Word Frequency vs. Frequency Ratio Compared to Other Genres</h3>
         <label class="word-search" for="word-search">
             Search words:
             <input id="word-search" type="search" placeholder="Type a word" autocomplete="off">
         </label>
+        <div class="nsfw-filter">
+            <label for="nsfw-filter">NSFW Filter:</label>
+            <label class="toggle-switch">
+                <input id="nsfw-filter" type="checkbox" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="sort-control">
+            <label for="genre-frequency-select">Genre:</label>
+            <select id="genre-frequency-select">
+                <option value="edm">EDM</option>
+                <option value="country">Country</option>
+                <option value="hip_hop">Hip-Hop</option>
+                <option value="rock">Rock</option>
+                <option value="pop">Pop</option>
+            </select>
+        </div>
+
+
+        <div id="chart0" class="chart-container"></div>
+
+
+        <h3>Word Cloud Across All Genres</h3>
+        <div id="wordcloud" class="chart-container"></div>
     </div>
+    <hr>
+    <div class="typical-song">
+        <h2>A Typical Song in Each Music Genre</h2>
 
-    <!-- Graph 0: Word frequency scatterplot -->
-    <h3>Word Frequency vs. Frequency Ratio Compared to Other Genres</h3>
 
-    <div class="nsfw-filter">
-        <label for="nsfw-filter">NSFW Filter:</label>
-        <label class="toggle-switch">
-            <input id="nsfw-filter" type="checkbox" checked>
-            <span class="slider"></span>
-        </label>
+        <h3>Word Count and Vocabulary Size</h3>
+
+        <div class="sort-control">
+            <label for="word-sort">Sort genres by:</label>
+            <select id="word-sort">
+                <option value="unique_words_p50">Unique Words</option>
+                <option value="total_words_p50">Total Words</option>
+            </select>
+        </div>
+
+        <div id="chart" class="chart-container"></div>
+
+        <h3>Line Count and Repetition</h3>
+
+        <div class="sort-control">
+            <label for="line-sort">Sort genres by:</label>
+            <select id="line-sort">
+                <option value="total_lines_p50">Total Lines</option>
+                <option value="repeated_line_percentage_p50">Repeated Lines (%)</option>
+            </select>
+        </div>
+
+        <div id="chart2" class="chart-container"></div>
+
+        <h3>Lines Ending in Rhymes</h3>
+
+        <div class="sort-control">
+            <label for="rhyme-sort">Sort genres by:</label>
+            <select id="rhyme-sort">
+                <option value="total_rhyme_percentage_p50">Total Rhyme (%)</option>
+                <option value="exact_rhyme_percentage_p50">Exact Rhyme (%)</option>
+                <option value="slant_rhyme_percentage_p50">Slant Rhyme (%)</option>
+                <option value="repeated_word_percentage_p50">Repeated Words (%)</option>
+            </select>
+        </div>
+
+        <div id="chart3" class="chart-container"></div>
     </div>
-
-    <div class="sort-control">
-        <label for="genre-frequency-select">Genre:</label>
-        <select id="genre-frequency-select">
-            <option value="edm">EDM</option>
-            <option value="country">Country</option>
-            <option value="hip_hop">Hip-Hop</option>
-            <option value="rock">Rock</option>
-            <option value="pop">Pop</option>
-        </select>
-    </div>
-
-    <div id="chart0" class="chart-container"></div>
-
-    <h3>Word Cloud Across All Genres</h3>
-    <div id="wordcloud" class="chart-container"></div>
-
-    <h2>A Typical Song in Each Music Genre</h2>
-
-    <h3>Word Count and Vocabulary Size</h3>
-
-    <div class="sort-control">
-        <label for="word-sort">Sort genres by:</label>
-        <select id="word-sort">
-            <option value="unique_words_p50">Unique Words</option>
-            <option value="total_words_p50">Total Words</option>
-        </select>
-    </div>
-
-    <div id="chart" class="chart-container"></div>
-
-    <h3>Line Count and Repetition</h3>
-
-    <div class="sort-control">
-        <label for="line-sort">Sort genres by:</label>
-        <select id="line-sort">
-            <option value="total_lines_p50">Total Lines</option>
-            <option value="repeated_line_percentage_p50">Repeated Lines (%)</option>
-        </select>
-    </div>
-
-    <div id="chart2" class="chart-container"></div>
-
-    <h3>Lines Ending in Rhymes</h3>
-
-    <div class="sort-control">
-        <label for="rhyme-sort">Sort genres by:</label>
-        <select id="rhyme-sort">
-            <option value="total_rhyme_percentage_p50">Total Rhyme (%)</option>
-            <option value="exact_rhyme_percentage_p50">Exact Rhyme (%)</option>
-            <option value="slant_rhyme_percentage_p50">Slant Rhyme (%)</option>
-            <option value="repeated_word_percentage_p50">Repeated Words (%)</option>
-        </select>
-    </div>
-
-    <div id="chart3" class="chart-container"></div>
 
     <script type="module">
         import {
@@ -277,7 +318,7 @@
                 keepEndCensorStrategy(asteriskCensorStrategy())
             )
         );
-        
+
 
         // Graph 0: Word frequency scatterplot
         function drawWordFrequencyChart(data) {
@@ -352,7 +393,7 @@
                     d.word.toLowerCase().includes(searchTerm)
                 );
 
-                const newWidth = Math.max(720, container.node().clientWidth);
+                const newWidth = container.node().clientWidth;
                 const newHeight = 480;
 
                 const chartWidth = newWidth - margin.left - margin.right;
@@ -601,9 +642,6 @@
             filterCheckbox.on("change", () => render(true));
             searchInput.on("input", () => render(true));
 
-            // Resize without animating.
-            const observer = new ResizeObserver(() => render(false));
-            observer.observe(container.node());
         }
         function drawWordCloud(data) {
             const container = d3.select("#wordcloud");
@@ -618,7 +656,7 @@
             }
 
             function render() {
-                const width = Math.max(320, chartNode.clientWidth);
+                const width = chartNode.clientWidth;
                 const fontSize = d3.scaleSqrt()
                     .domain(d3.extent(words, d => d.overall_count))
                     .range([12, 56]);
@@ -667,9 +705,6 @@
             }
 
             render();
-
-            const observer = new ResizeObserver(render);
-            observer.observe(chartNode);
         }
         // Metrics for the word-count graph
         const wordMetrics = [
@@ -865,7 +900,7 @@
                     (a, b) => b[sortField] - a[sortField]
                 );
 
-                const newWidth = Math.max(720, chartNode.clientWidth);
+                const newWidth = chartNode.clientWidth;
 
                 const newHeight = Math.max(
                     190,
@@ -1088,9 +1123,6 @@
             render();
 
             sortDropdown.on("change", () => render(true));
-
-            const observer = new ResizeObserver(() => render());
-            observer.observe(chartNode);
         }
 
         // Load data, then create all four graphs
