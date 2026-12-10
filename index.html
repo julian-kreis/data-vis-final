@@ -10,30 +10,118 @@
 
     <style>
         :root {
-            --chart-width: 1100px;
+            --ink: #292725;
+            --muted: #77716c;
+            --paper: #f8f6f1;
+            --surface: #fffefa;
+            --line: #e6e0d7;
+            --accent: #c65b3b;
+            --content-width: 1100px;
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
-            font-family: Arial, sans-serif;
-            min-width: var(--chart-width);
+            margin: 0;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.5;
         }
 
-        .chart-container {
-            width: var(--chart-width);
-            margin: 0 auto 35px;
+        .hero {
+            padding: 30px 24px 62px;
+            text-align: center;
+        }
+
+        .masthead {
+            margin: 0 auto 74px;
+            color: var(--ink);
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: -1.2px;
+        }
+
+        .eyebrow {
+            margin: 0 0 18px;
+            color: var(--accent);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        .hero h1 {
+            max-width: 900px;
+            margin: 0 auto 20px;
+            font-family: "Segoe UI Light", "Helvetica Neue", Arial, sans-serif;
+            font-size: clamp(48px, 8vw, 92px);
+            font-weight: 300;
+            letter-spacing: -0.06em;
+            line-height: 0.98;
+        }
+
+        .hero-deck {
+            max-width: 600px;
+            margin: 0 auto;
+            color: var(--muted);
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(17px, 2vw, 21px);
+        }
+
+        .hero-rule {
+            width: 52px;
+            height: 3px;
+            margin: 34px auto 0;
+            background: var(--accent);
+        }
+
+        .page-content {
+            width: min(calc(100% - 48px), var(--content-width));
+            margin: 0 auto 80px;
         }
 
         .section-heading {
             display: flex;
             justify-content: center;
             align-items: center;
-            gap: 16px;
-            flex-wrap: wrap;
+            flex: 1 0 100%;
         }
 
         .section-heading h2 {
-            margin-top: 0;
+            margin: 0;
             text-align: center;
+        }
+
+        .most-common,
+        .typical-song {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 18px 22px;
+            flex-wrap: wrap;
+            padding: 44px 0 50px;
+        }
+
+        .most-common > h3,
+        .typical-song > h3 {
+            flex: 1 0 100%;
+            margin: 0;
+            color: var(--muted);
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 18px;
+            font-weight: 400;
+            text-align: center;
+        }
+
+        h2 {
+            font-size: clamp(27px, 4vw, 36px);
+            font-weight: 500;
+            letter-spacing: -0.045em;
+            line-height: 1.15;
         }
 
         .word-search {
@@ -41,44 +129,44 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
+            color: var(--muted);
+            font-size: 13px;
         }
 
-        .word-search input {
-            box-sizing: border-box;
-            width: 250px;
+        input,
+        select {
+            min-height: 40px;
+            border: 1px solid #d5cec4;
+            border-radius: 4px;
+            background: var(--surface);
+            color: var(--ink);
+            font: inherit;
+        }
+
+        input {
+            width: 230px;
             max-width: 100%;
-            padding: 8px 10px;
-            font-size: 14px;
+            padding: 8px 12px;
         }
 
-        .most-common {
+        select {
+            padding: 7px 34px 7px 11px;
+            cursor: pointer;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--accent);
+            outline: 3px solid rgb(198 91 59 / 18%);
+            outline-offset: 1px;
+        }
+
+        .nsfw-filter {
             display: flex;
-            justify-content: center;
             align-items: center;
             gap: 8px;
-            flex-wrap: wrap;
-            width: var(--chart-width);
-            margin: 0 auto;
-        }
-
-        .most-common h3 {
-            flex-basis: 100%;
-            text-align: center;
-        }
-
-        .typical-song {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-            width: var(--chart-width);
-            margin: 0 auto;
-        }
-
-        .typical-song h3 {
-            flex-basis: 100%;
-            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
         }
 
         .box {
@@ -87,39 +175,62 @@
         }
 
         .axis text {
-            font-size: 12px;
+            fill: var(--muted);
+            font-size: 11px;
         }
 
         .axis-label {
-            font-size: 13px;
+            fill: var(--ink);
+            font-size: 12px;
         }
 
         .legend {
-            font-size: 12px;
+            fill: var(--muted);
+            font-size: 11px;
+        }
+
+        .chart-container {
+            width: 100%;
+            max-width: var(--content-width);
+            margin: 0 auto 20px;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+            box-shadow: 0 8px 24px rgb(52 43 33 / 4%);
+        }
+
+        .chart-container svg {
+            display: block;
+            max-width: 100%;
         }
 
         .tooltip {
             position: absolute;
-            padding: 8px;
-            background: white;
-            border: 1px solid #ccc;
-            border-radius: 4px;
+            z-index: 5;
+            max-width: 260px;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 5px;
+            background: var(--surface);
+            box-shadow: 0 6px 20px rgb(41 39 37 / 12%);
+            color: var(--ink);
             pointer-events: none;
             font-size: 12px;
         }
 
-        h3 {
-            margin-bottom: 8px;
-        }
-
         .sort-control {
-            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 13px;
         }
 
         .scatter-label {
             font-weight: 600;
             paint-order: stroke;
-            stroke: white;
+            stroke: var(--surface);
             stroke-linejoin: round;
             stroke-width: 3px;
             cursor: pointer;
@@ -131,9 +242,13 @@
         }
 
         .reference-line {
-            stroke: #c64c68;
+            stroke: var(--accent);
             stroke-width: 1.5px;
             stroke-dasharray: 5, 4;
+        }
+
+        .reference-line-label {
+            fill: var(--accent);
         }
 
         .toggle-switch {
@@ -143,25 +258,16 @@
             height: 24px;
         }
 
-        .nsfw-filter {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 10px;
-        }
-
-        /* Hide default checkbox */
         .toggle-switch input {
             opacity: 0;
             width: 0;
             height: 0;
         }
 
-        /* Track */
         .slider {
             position: absolute;
             cursor: pointer;
-            background-color: #ccc;
+            background-color: #c9c3ba;
             border-radius: 24px;
             top: 0;
             left: 0;
@@ -170,7 +276,6 @@
             transition: 0.3s;
         }
 
-        /* Knob */
         .slider::before {
             content: "";
             position: absolute;
@@ -183,20 +288,70 @@
             transition: 0.3s;
         }
 
-        /* Checked state */
         .toggle-switch input:checked+.slider {
-            background-color: #4caf50;
+            background-color: var(--accent);
         }
 
         .toggle-switch input:checked+.slider::before {
             transform: translateX(26px);
         }
+
+        .toggle-switch input:focus-visible+.slider {
+            outline: 3px solid rgb(198 91 59 / 30%);
+            outline-offset: 2px;
+        }
+
+        hr {
+            height: 1px;
+            margin: 0;
+            border: 0;
+            background: var(--line);
+        }
+
+        @media (max-width: 640px) {
+            .hero {
+                padding: 24px 20px 34px;
+            }
+
+            .masthead {
+                margin-bottom: 54px;
+            }
+
+            .page-content {
+                width: calc(100% - 28px);
+                margin-bottom: 48px;
+            }
+
+            .most-common,
+            .typical-song {
+                gap: 16px;
+                padding: 32px 0;
+            }
+
+            .word-search {
+                flex: 1 0 100%;
+            }
+
+            .word-search input {
+                width: min(230px, 65vw);
+            }
+
+            .chart-container {
+                border-radius: 5px;
+            }
+        }
     </style>
 </head>
 
 <body>
+    <header class="hero">
+        <p class="eyebrow">An interactive study of song lyrics</p>
+        <h1 class="hero-deck">Explore how vocabulary shape's the sound of five music genres.</h1>
+        <div class="hero-rule" aria-hidden="true"></div>
+    </header>
+    <main class="page-content">
     <!-- Graph 0: Word frequency scatterplot -->
-    <div class="most-common">
+    <section class="most-common">
         <div class="section-heading">
             <h2>Most Common Words in Each Music Genre</h2>
         </div>
@@ -230,9 +385,9 @@
 
         <h3>Word Cloud Across All Genres</h3>
         <div id="wordcloud" class="chart-container"></div>
-    </div>
+    </section>
     <hr>
-    <div class="typical-song">
+    <section class="typical-song">
         <h2>A Typical Song in Each Music Genre</h2>
 
 
@@ -273,7 +428,8 @@
         </div>
 
         <div id="chart3" class="chart-container"></div>
-    </div>
+    </section>
+    </main>
 
     <script type="module">
         import {
@@ -308,6 +464,7 @@
             rock: "#c64c68",
             pop: "#599b75"
         };
+        const wordCloudColors = ["#c65b3b", "#d9a441", "#4f8e87", "#5776a6", "#b9697e"];
 
         const matcher = new RegExpMatcher({
             ...englishDataset.build(),
@@ -698,7 +855,7 @@
                             .attr("transform", d => `translate(${d.x}, ${d.y}) rotate(${d.rotate})`)
                             .style("font-family", "Impact, sans-serif")
                             .style("font-size", d => `${d.size}px`)
-                            .style("fill", (d, i) => d3.schemeCategory10[i % 10])
+                            .style("fill", (d, i) => wordCloudColors[i % wordCloudColors.length])
                             .text(d => d.text);
                     })
                     .start();
