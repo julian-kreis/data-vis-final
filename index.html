@@ -117,6 +117,21 @@
             text-align: center;
         }
 
+        .graph-analysis {
+            flex: 1 0 100%;
+            max-width: 760px;
+            margin: -4px auto 10px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+            text-align: left;
+        }
+
+        .graph-analysis strong {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
         h2 {
             font-size: clamp(27px, 4vw, 36px);
             font-weight: 500;
@@ -381,10 +396,20 @@
 
 
         <div id="chart0" class="chart-container"></div>
+        <p class="graph-analysis">
+            <strong>Reading the scatterplot:</strong> The x-axis is usage per 10,000 words; the y-axis compares that rate with the average for
+            the other four genres. A ratio above 1 means the selected genre uses the word more often. For example, “solo” stands out for EDM,
+            “thunder” for Rock, and “lord” for Country. Most plotted words are less distinctive, with ratios closer to 1.
+        </p>
 
 
         <h3>Word Cloud Across All Genres</h3>
         <div id="wordcloud" class="chart-container"></div>
+        <p class="graph-analysis">
+            <strong>What it suggests:</strong> Across the collected lyrics, pronouns and common connective words dominate: “i” appears 15,137
+            times, “you” 13,798 times, and “the” 12,069 times. These are
+            overall counts, so the largest words are common across the dataset; they need not be especially associated with a single genre.
+        </p>
     </section>
     <hr>
     <section class="typical-song">
@@ -402,6 +427,11 @@
         </div>
 
         <div id="chart" class="chart-container"></div>
+        <p class="graph-analysis">
+            <strong>What stands out:</strong> Hip-Hop has the highest median total (424) and unique word counts (148). Its middle half is also
+            broad: 320–619 total words and about 105–229 unique words. EDM's median vocabulary is smaller (83 unique words), with a tighter
+            middle half (about 68–100). Pop songs have more median words (356.5) than Country (283.5) or Rock (275.5).
+        </p>
 
         <h3>Line Count and Repetition</h3>
 
@@ -414,6 +444,12 @@
         </div>
 
         <div id="chart2" class="chart-container"></div>
+        <p class="graph-analysis">
+            <strong>What stands out:</strong> Hip-Hop has the most lines at the median (56.5), but only about 32% of its lines are repeated.
+            Country has the fewest median lines (40); its 34% repeated-line share is below EDM, Rock, and Pop, though above Hip-Hop. EDM's
+            median song has 45 lines, yet nearly half repeat (49%), the highest share among these genres. So the longest typical song is
+            not the most repetitive.
+        </p>
 
         <h3>Lines Ending in Rhymes</h3>
 
@@ -428,6 +464,12 @@
         </div>
 
         <div id="chart3" class="chart-container"></div>
+        <p class="graph-analysis">
+            <strong>What stands out:</strong> Country has the highest median exact-rhyme (25%) and slant-rhyme (about 28%) shares, despite its
+            lower line count and repetition in the previous chart. EDM has the highest median repeated-word share (about 33%) and combined
+            rhyme/repetition score (about 77%); its exact-rhyme and slant-rhyme medians are lower (about 17% and 18%). The combined score adds
+            repeated-word, exact-rhyme, and slant-rhyme lines.
+        </p>
     </section>
     </main>
 
