@@ -1,134 +1,62 @@
-Final Project - Interactive Data Visualization  
-===
+# Lyrics Across Genres
+An interactive exploration of lyrics from five music genres: EDM, Country, Hip-Hop, Pop, and Rock. The project compares commonly used words, typical song structure, repeated lines, and rhyme patterns.
 
-The key learning experience of this course is the final project. 
-You will design a web site and interactive visualizations that answer questions you have, provide an exploratory interface to some topic of your own choosing, or take on a more ambitious experiment than A3. 
-You will acquire the data, design your visualizations, implement them, and critically evaluate the results. 
+## Project links
+- **Website:** [Lyrics Across Genres](https://julian-kreis.github.io/data-vis-final/)
+- **Screencast:** [Watch the project video](https://youtu.be/k-xI3S5zivY)
+- **Source code:** [GitHub repository](https://github.com/julian-kreis/data-vis-final)
+- **Process book:** -----------------------LINK TO THE PROCESS BOOK HERE-----------------------LINK TO THE PROCESS BOOK HERE-----------------------
 
-The path to a good visualization is going to involve mistakes and wrong turns. 
-It is therefore important to recognize that mistakes are valuable in finding the path to a solution, to broadly explore the design space, and to iterate designs to improve possible solutions. 
-To help you explore the design space, we will hold events such as feedback sessions in which you propose your idea and initial designs and receive feedback from the class and staff.
+## Explore the visualizations
+- **Word frequency scatterplot:** Select a genre to compare each word's frequency per 10,000 words with its frequency in the other genres. The word search filters the plotted words. The NSFW toggle masks or unmasks explicit terms in this chart, and hovering over a point shows its frequency and genre ratio.
+- **Word cloud:** Shows the 80 most frequent words across the collected lyrics. Larger words occur more often overall; size does not indicate that a word is unique to one genre.
+- **Word count and vocabulary:** Compares the middle 50% and median of each genre's song word counts and unique-word counts.
+- **Line count and repetition:** Compares song line counts with the percentage of repeated lines.
+- **Rhyme and repeated words:** Compares the percentages of lines classified as exact rhymes, slant rhymes, repeated words, and the combined measure. The rhyme classification is algorithmic and should be treated as an estimate.
+For the summary charts, use the dropdowns to change the sort order. Hover over a colored interval for its quartiles and median; the selected metric is emphasized while the other metrics fade.
 
-Key Dates (B-term 2026)
----
+## Data
+Track metadata comes from the [Spotify Tracks Dataset on Hugging Face](https://huggingface.co/datasets/maharshipandya/spotify-tracks-dataset). The collection script selects popular tracks (popularity above 30) from the five genres and retrieves lyrics through [LRCLIB](https://lrclib.net/). Lyrics are cleaned and filtered to retain songs estimated to be at least 70% English.
+The included processed sample contains 1,138 songs:
+| Genre | Songs |
+| --- | ---: |
+| EDM | 432 |
+| Country | 246 |
+| Rock | 222 |
+| Pop | 160 |
+| Hip-Hop | 78 |
+These are sample-level comparisons, not a census of every song in each genre. Exact/slant rhyme and repeated-line metrics are derived using the analysis scripts; they are not human annotations.
 
-- **Now:** submit project ideas (see below).
-- **Tue Dec 1:** A3 due. Shift your team's focus to the final project.
-- **Fri Dec 4 and Tue Dec 8:** in-class design and development work days.
-- **Fri Dec 11, 2:00 pm:** final project due. There is no live class that day. Post your screencast and GitHub link in the class team sheet (linked on Canvas), then watch and comment on your classmates' videos.
+## Repository contents
+- `index.html` — the website and D3 visualizations.
+- `data/` — collected and processed lyrics, song-level summaries, genre summaries, and word-frequency data in CSV, JSON, and text formats.
+- `python/` — scripts for retrieving lyrics and producing the cleaned data and summaries.
+- `requirements.txt` — Python dependencies used by the data-processing scripts.
+The website uses D3.js for charts, `d3-cloud` for the word cloud, and `obscenity` for the optional explicit-word masking. These frontend libraries are loaded from jsDelivr; no frontend build step is required.
 
-Proposals / Idea Generation
----
+## Run locally
+From the repository directory, install the Python requirements and start a local static web server:
+```powershell
+py -m pip install -r requirements.txt
+py -m http.server 8000
+```
+Open [http://localhost:8000](http://localhost:8000). Use an HTTP server rather than opening `index.html` directly so the browser can load the JSON data files.
 
-Submit project ideas using [this Google Form](https://docs.google.com/forms/d/e/1FAIpQLSf2XmuFaKkR8k2aJ0ZjzVywih0R07dfO_NjVMcm8ZUwGrwoLg/viewform?usp=publish-editor).
+## Rebuild the data
+The processed data is already included, so these steps are optional. Rebuilding requires an internet connection to access Hugging Face and LRCLIB; lyric retrieval can take a while because requests are rate limited.
+```powershell
+py -m pip install -r requirements.txt
+py python\get_songs.py
+$env:PYTHONUTF8 = "1"
+py python\clean_song_data.py
+py python\song_summaries.py
+py python\word_frequencies.py
+py python\overall_summary.py
+```
 
-You're encouraged to submit many ideas-- staff will help you identify the most promising ones and possible roadblocks.
-For inspiration, there is also an (optional) [Notion page of project ideas](https://scented-flock-323.notion.site/Project-Ideas-18fcf1e51ce380f79f92d4faf3ae7b4a?pvs=4) collected from recent conversations.
-
-Please stick to 1-4 folks per team.
-
-Final Project Materials
----
-For your final project you must hand in the following items.
-
-### Process Book
-
-An important part of your project is your process book. Your process book details your steps in developing your solution, including the alternative designs you tried, and the insights you got. Develop your process book out of the project proposal. Equally important to your final results is how you got there! Your process book is the place you describe and document the space of possibilities you explored at each step of your project. It is not, however, a journal or lab notebook that describes every detail - you should think carefully about the important decisions you made and insights you gained and present your reasoning in a concise way.
-
-We strongly advise you to include many figures in your process book, including photos of your sketches of potential designs, screen shots from different visualization tools you explored, inspirations of visualizations you found online, etc. Several images illustrating changes in your design or focus over time will be far more informative than text describing those changes. Instead, use text to describe the rationale behind the evolution of your project.
-
-Your process book should include the following topics. Depending on your project type the amount of discussion you devote to each of them will vary:
-
-- Overview and Motivation: Provide an overview of the project goals and the motivation for it. Consider that this will be read by people who did not see your project proposal.
-- Related Work: Anything that inspired you, such as a paper, a web site, visualizations we discussed in class, etc.
-- Questions: What questions are you trying to answer? How did these questions evolve over the course of the project? What new questions did you consider in the course of your analysis?
-- Data: Source, scraping method, cleanup, etc.
-- Exploratory Data Analysis: What visualizations did you use to initially look at your data? What insights did you gain? How did these insights inform your design?
-- Design Evolution: What are the different visualizations you considered? Justify the design decisions you made using the perceptual and design principles you learned in the course. Did you deviate from your proposal?
-- Implementation: Describe the intent and functionality of the interactive visualizations you implemented. Provide clear and well-referenced images showing the key design and interaction elements.
-- Evaluation: What did you learn about the data by using your visualizations? How did you answer your questions? How well does your visualization work, and how could you further improve it?
-
-As this will be your only chance to describe your project in detail make sure that your process book is a standalone document that fully describes your results and the final design. 
-[Here](https://www.dataviscourse.net/2015/assets/process_books/bansal_cao_hou.pdf) are a [few examples](https://www.dataviscourse.net/2015/assets/process_books/walsh_trevino_bett.pdf) of process books from a similar course final.
-
-Tip: Start your process book on Day 1. Make entries after each meeting, and trim / edit as needed towards the end of the project. Many folks use either slides software (like PowerPoint) or Google Docs to make this book, as both allow for flexible layouts and export to PDF.
-
-
-### Project Website
-
-Create a public website for your project using GitHub pages or another web hosting service of your choice. 
-The web site should contain your interactive visualization, summarize the main results of the project, and tell a story. 
-Consider your audience (the site should be public if possible, unless you're running an experiment, etc.) and keep the level of discussion at the appropriate level. 
-Your process book and data should be linked from the web site as well. 
-Also embed your interactive visualization and your screen-cast in your website. 
-If you are not able to publish your work (e.g., due to confidential data) please let us know in your project proposal.
-
-### Project Screen-Cast
-
-Each team will create a two minute screen-cast with narration showing a demo of your visualization and/or some slides. 
-
-You can use any screencast tool of your choice, such as Loom (recommended), Zoom, or Camtasia. 
-Please make sure that the sound quality of your video is good -- it may be worthwhile to invest in an external USB microphone-- campus IT should have some you can borrow. 
-Upload the video to an online video-platform such as YouTube or Vimeo and embed it into your project web page. 
-The final day (Fri Dec 11) is an async video day: post your video and GitHub link in the class team sheet (linked on Canvas) by 2:00 pm, then watch your classmates' videos and leave comments and questions.
-
-We will strictly enforce the two minute time limit for the video, so please make sure you are not running longer. 
-Use principles of good storytelling and presentations to get your key points across. Focus the majority of your screencast on your main contributions rather than on technical details. 
-What do you feel is the best part of your project? 
-What insights did you gain? 
-What is the single most important thing you would like your audience to take away? Make sure it is front and center rather than at the end.
-
-Outside Libraries/References
----
-
-For this project you *do not* have to write everything from scratch.
-
-You may *reference* demo programs from books or the web, and *include* popular web libraries like Material UI, React, Svelte, etcetera. 
-
-Please *do not* use libraries on top of d3 without consulting staff, however. 
-Libraries like nvd3.js look tempting, but such libraries often have poor defaults and result in poor visualizations.
-There may be exceptions.
-Instead, draw from the numerous existing d3 examples on the web.
-
-If you use outside sources please provide a References section with links at the end of your Readme.
-
-Resources
----
-The "[Data is Plural](https://www.data-is-plural.com/)" weekly newsletter (and its searchable archive) often contains interesting datasets.
-
-KAGGLE IS BANNED! You may propose to use a dataset from there if you really have a deep/cool idea, but please run it by me first.
-
-Think of something you're interested in, go find data on it! Include data collection and processing as part of your work on this project.
-
-Requirements
----
-
-Store the following in your GitHub repository:
-
-- Code - All web site files and libraries assuming they are not too big to include
-- Data - Include all the data that you used in your project. If the data is too large for github store it on a cloud storage provider, such as Google Drive, Dropbox, or Box, and link to it.
-- Process Book- Your Process Book in PDF format.
-- README - The README file must give an overview of what you are handing in: which parts are your code, which parts are libraries, and so on. The README must contain URLs to your project websites and screencast videos. The README must also explain any non-obvious features of your interface.
-
-GitHub Details
----
-
-- [Fork the repo](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/fork-a-repo). One teammate forks it; add the others as collaborators.
-- Add your site files (starting with an index.html) to fulfill the project requirements. 
-- Turn on GitHub Pages: in your fork, go to Settings → Pages, and under "Build and deployment" choose "Deploy from a branch" with the `main` branch. Your site will appear at https://YourUsernameGoesHere.github.io/final/ (it can take a minute or two after each push).
-- Edit the README.md with a link to your GitHub Pages or other external site, plus your screencast.
-- To submit, make a [Pull Request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork) on the original repository.
-
-Grading
----
-
-- Process Book - Are you following a design process that is well documented in your process book?
-- Solution - Is your visualization effective in answering your intended questions? Was it designed following visualization principles?
-- Implementation - What is the quality of your implementation? Is it appropriately polished, robust, and reliable?
-- Presentation - Are your web site and screencast clear, engaging, and effective?
-Your individual project score will also be influenced by your peer evaluations.
-
-References
----
-
-- This final project is adapted from https://www.dataviscourse.net/2020/project/
+## References
+- [Spotify Tracks Dataset](https://huggingface.co/datasets/maharshipandya/spotify-tracks-dataset)
+- [LRCLIB](https://lrclib.net/)
+- [D3.js](https://d3js.org/)
+- [d3-cloud](https://github.com/jasondavies/d3-cloud)
+- [obscenity](https://www.npmjs.com/package/obscenity)
