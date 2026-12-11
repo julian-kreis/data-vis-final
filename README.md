@@ -60,3 +60,6 @@ py python\overall_summary.py
 - [D3.js](https://d3js.org/)
 - [d3-cloud](https://github.com/jasondavies/d3-cloud)
 - [obscenity](https://www.npmjs.com/package/obscenity)
+- [pronouncing](https://pypi.org/project/pronouncing/)
+- [PanPhon](https://pypi.org/project/panphon/)
+- [wordfreq](https://pypi.org/project/wordfreq/)
