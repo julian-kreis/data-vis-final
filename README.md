@@ -3,9 +3,9 @@ An interactive exploration of lyrics from five music genres: EDM, Country, Hip-H
 
 ## Project links
 - **Website:** [Lyrics Across Genres](https://julian-kreis.github.io/data-vis-final/)
-- **Screencast:** [Watch the project video](https://youtu.be/k-xI3S5zivY)
-- **Source code:** [GitHub repository](https://github.com/julian-kreis/data-vis-final)
-- **Process book:** -----------------------LINK TO THE PROCESS BOOK HERE-----------------------LINK TO THE PROCESS BOOK HERE-----------------------
+- **Screencast:** [View project video](https://youtu.be/k-xI3S5zivY)
+- **Source code:** [View GitHub repository](https://github.com/julian-kreis/data-vis-final)
+- **Process book:** [View process book](https://github.com/julian-kreis/data-vis-final/blob/main/Process_Book.pdf)
 
 ## Explore the visualizations
 - **Word frequency scatterplot:** Select a genre to compare each word's frequency per 10,000 words with its frequency in the other genres. The word search filters the plotted words. The NSFW toggle masks or unmasks explicit terms in this chart, and hovering over a point shows its frequency and genre ratio.
